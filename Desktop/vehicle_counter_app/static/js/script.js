@@ -21,11 +21,11 @@ function updateCounts() {
                         <h3>${type.toUpperCase()}</h3>
                         <div class="count-details">
                             <div class="count-in">
-                                <span class="count-label">Inbound:</span>
+                                <span class="count-label">Entering:</span>
                                 <span class="count-value">${val.in}</span>
                             </div>
                             <div class="count-out">
-                                <span class="count-label">Outbound:</span>
+                                <span class="count-label">Exiting:</span>
                                 <span class="count-value">${val.out}</span>
                             </div>
                         </div>
