@@ -1,4 +1,4 @@
-import { counts, DONE, expect, fake, file, finish, h264, line, main, SAMPLE_COUNTS, status, test } from './fixtures.mjs';
+import { counts, DONE, expect, fake, file, finish, h264, line, main, SAMPLE_COUNTS, status, test, WHOLE_COUNTS, WHOLE_DONE } from './fixtures.mjs';
 
 const own = (page, name) => page.getByLabel('Use my own video').setInputFiles(file(name));
 
@@ -12,6 +12,20 @@ test('the first view is a frame of the sample clip and loads nothing of the mode
   expect(asked.filter((p) => /\/(ort|model)\/|worker|\.mp4|\.webm/.test(p))).toEqual([]);
 });
 
+test.describe('the whole sample clip', () => {
+  test.use({ wholeClip: true });
+  // One test per browser makes all 175 seeks. In Chromium that is the @model test, with the real model.
+  test('is counted: 3 cars and 1 truck in, 1 car out', async ({ page, browserName, viewport }) => {
+    test.skip(viewport.width < 700, 'once per browser');
+    test.skip(browserName === 'chromium', 'model.spec.mjs counts it');
+    test.setTimeout(240_000);
+    await page.goto('/');
+    await main(page).click();
+    await expect(status(page)).toHaveText(WHOLE_DONE, { timeout: 220_000 });
+    expect(await counts(page)).toEqual(WHOLE_COUNTS);
+  });
+});
+
 test('counting the sample clip ends with the counts and a summary in words', async ({ page }) => {
   await finish(page);
   expect(await counts(page)).toEqual(SAMPLE_COUNTS);
@@ -21,17 +35,17 @@ test('counting the sample clip ends with the counts and a summary in words', asy
   expect(await counts(page)).toEqual(SAMPLE_COUNTS);
 });
 
-test('the download shows percent and megabytes, then starting, then the position', async ({ page }) => {
+test('the download shows percent, then starting, then the position', async ({ page }) => {
   await page.goto('/');
-  await fake(page, { holdDownload: true, holdAt: 50 });
+  await fake(page, { holdDownload: true, holdAt: 16 });
   await main(page).click();
-  await expect(main(page)).toHaveText(/^Downloading 42%, 17 of 42 MB$/);
+  await expect(main(page)).toHaveText(/^Downloading 42%$/);
   await expect(main(page)).toBeDisabled();
   await expect(page.getByRole('progressbar')).toHaveAttribute('value', '0.42');
   await expect(line(page)).toBeDisabled();
   await expect(page.getByText('The line is locked while counting')).toBeVisible();
   await page.evaluate(() => window.fake.release());
-  await expect(main(page)).toHaveText('Counting, 4 of 14 s');
+  await expect(main(page)).toHaveText('Counting, 1 of 2 s');
   await expect(status(page)).toHaveText(/\d+ ms per frame on your processor\./);
 });
 

@@ -30,7 +30,7 @@ npm run build && npm run test:e2e   # browser tests; on a Mac they use the insta
 ## Tests
 
 - `tests/counter.test.js`: the counting logic.
-- `tests/e2e/`: journeys, the line by mouse, touch and keyboard, layout from 320 to 1920 px, accessibility and contrast on glass, at 390 and 1440 px. A stub in place of the model worker returns the saved detections, so they are quick and exact. One test (`@model`) runs the real model in Google Chrome.
+- `tests/e2e/`: journeys, the line by mouse, touch and keyboard, layout from 320 to 1920 px, accessibility and contrast on glass, at 390 and 1440 px. A stub in place of the model worker returns the saved detections, so they are quick and exact. Most play only the first 2.4 seconds of the clip; one test in each browser counts all of it. One test (`@model`) runs the real model in Google Chrome.
 - GitHub Actions runs them in Chromium, Firefox and WebKit, compares screenshots in Chromium and runs Lighthouse before the model is loaded.
 - Open-source Chromium, and Firefox and WebKit on some Linux systems, cannot play H.264. There the journeys use the same clip as WebM, and the "cannot be played" message is tested instead. The sample clip itself is only tried where H.264 plays.
 

@@ -12,9 +12,9 @@ test.describe('contrast', () => {
       await info(page).click();
       await expectGlassContrast(page, '.sheet');
       await page.keyboard.press('Escape');
-      await fake(page, { holdAt: 40 });
+      await fake(page, { holdAt: 16 });
       await main(page).click();
-      await expect(main(page)).toHaveText('Counting, 3 of 14 s');
+      await expect(main(page)).toHaveText('Counting, 1 of 2 s');
       await expectGlassContrast(page, '.dock');
       await page.goto('/');
       await fake(page, { failures: 1 });

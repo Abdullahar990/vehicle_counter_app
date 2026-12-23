@@ -3,7 +3,7 @@ import { expect, fake, file, finish, info, main, once, sheet, status, test } fro
 
 const SCREENS = {
   idle: (page) => page.goto('/'),
-  running: async (page) => { await page.goto('/'); await fake(page, { holdAt: 90 }); await main(page).click(); await expect(main(page)).toHaveText('Counting, 7 of 14 s'); },
+  running: async (page) => { await page.goto('/'); await fake(page, { holdAt: 16 }); await main(page).click(); await expect(main(page)).toHaveText('Counting, 1 of 2 s'); },
   done: finish,
   'own video done': async (page) => { await page.goto('/'); await page.getByLabel('Use my own video').setInputFiles(file('own.webm')); await expect(status(page)).toHaveText(/in your video/); },
   error: async (page) => { await page.goto('/'); await fake(page, { failures: 1 }); await main(page).click(); await expect(main(page)).toHaveText('Try again'); },
@@ -51,6 +51,28 @@ for (const [name, open] of Object.entries(SCREENS)) {
     }
   });
 }
+
+test('a phone starts with the footage, keeps every crossing in view and does not scroll', async ({ page, viewport }) => {
+  test.skip(viewport.width < 700, 'sets its own sizes');
+  for (const [width, height] of [[390, 844], [390, 664]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await fake(page, { holdAt: 2 }); // running, when the controls are tallest
+    for (const running of [false, true]) {
+      if (running) await main(page).click();
+      if (running) await expect(page.getByText('The line is locked while counting')).toBeVisible();
+      const [stage, counts, dock] = await Promise.all(['#stage', '.counts', '.dock'].map((s) => page.locator(s).boundingBox()));
+      expect(stage.y).toBe(0);
+      expect(dock.y - (counts.y + counts.height), 'no gap above the dock').toBeLessThanOrEqual(9);
+      expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${width}x${height}`).toBeLessThanOrEqual(0);
+      // In video pixels, the widest crossing vehicles of the sample span x 123 to 827 and reach down to y 466.
+      const scale = stage.height / 540, left = (stage.width - 960 * scale) / 2;
+      expect(left + 123 * scale).toBeGreaterThanOrEqual(0);
+      expect(left + 827 * scale).toBeLessThanOrEqual(width);
+      expect(counts.y).toBeGreaterThanOrEqual(466 * scale);
+    }
+  }
+});
 
 test('links and images answer', async ({ page, request }) => {
   await page.goto('/');

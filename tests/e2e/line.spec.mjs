@@ -59,7 +59,7 @@ test('a moved line changes what is counted', async ({ page }) => {
   await page.keyboard.press('Home');
   await main(page).click();
   await expect(status(page)).toHaveText(/^Done: /);
-  await expect(status(page)).not.toHaveText(/4 in .* 1 out/);
+  await expect(status(page)).not.toHaveText(/3 in .* 1 out/);
   await expect(line(page)).toBeEnabled();
   await finish(page); // a fresh visit starts at 69% again
 });

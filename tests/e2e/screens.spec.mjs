@@ -24,9 +24,9 @@ for (const colorScheme of ['light', 'dark']) {
 
     test('running and done', async ({ page }) => {
       await page.goto('/');
-      await fake(page, { holdAt: 90 });
+      await fake(page, { holdAt: 16 });
       await main(page).click();
-      await expect(main(page)).toHaveText('Counting, 7 of 14 s');
+      await expect(main(page)).toHaveText('Counting, 1 of 2 s');
       await shot(page, `running-${colorScheme}`);
       await finish(page);
       await shot(page, `done-${colorScheme}`);

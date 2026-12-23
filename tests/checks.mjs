@@ -1,4 +1,4 @@
-/* glass-kit tests 1.0.3. Master copy: ui-kit/tests/checks.mjs
+/* glass-kit tests 1.0.4. Master copy: ui-kit/tests/checks.mjs
    Fields are measured where their text is, not over their border, corners or the date picker icon.
    Every check first waits for running animations and transitions to end. */
 import { expect } from '@playwright/test';
@@ -106,13 +106,15 @@ export async function expectGlassContrast(page, selector, minimum = 4.5) {
       }
       for (const f of el.querySelectorAll('input:not([type=checkbox], [type=radio], [type=range]), select, textarea')) {
         const r = f.getBoundingClientRect(), s = getComputedStyle(f);
-        if (r.width < 2 || f.disabled) continue;
+        // An empty field shows its placeholder, or nothing. A select and a date field always show their own text.
+        const own = f.value || f.tagName === 'SELECT' || ['date', 'time', 'month', 'datetime-local'].includes(f.type);
+        if (r.width < 2 || f.disabled || !(own || f.placeholder)) continue;
         // Only where the text is: the field's border and rounded corners are not behind any letter.
         const left = parseFloat(s.borderLeftWidth) + parseFloat(s.paddingLeft);
         const right = parseFloat(s.borderRightWidth) + parseFloat(s.paddingRight);
         const line = Math.min(r.height, parseFloat(s.fontSize) * 1.2);
         const down = f.tagName === 'TEXTAREA' ? parseFloat(s.borderTopWidth) + parseFloat(s.paddingTop) : (r.height - line) / 2;
-        found.push({ text: `field ${f.name || f.type}`, color: getComputedStyle(f, f.value ? null : '::placeholder').color, x: r.x + left - clip.x, y: r.y + down - clip.y, w: Math.min(r.width - left - right, 120), h: line });
+        found.push({ text: `field ${f.name || f.type}`, color: getComputedStyle(f, own ? null : '::placeholder').color, x: r.x + left - clip.x, y: r.y + down - clip.y, w: Math.min(r.width - left - right, 120), h: line });
       }
       const hide = document.createElement('style');
       hide.dataset.contrastBackdrop = '';

@@ -30,21 +30,25 @@ function fakeWorker(frames) {
   };
 }
 
-// Open-source Chromium, and WebKit and Firefox on some Linux systems, cannot play H.264. The sample
-// journeys then get the same clip as WebM; the message for such browsers is tested on its own.
-function webmWithoutH264() {
-  if (document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"')) return;
+// Journeys play only the clip's first 2.4 s, because a slow CI machine needs about 0.1 s to seek to each
+// frame. One test asks for the whole clip. Open-source Chromium, and WebKit and Firefox on some Linux
+// systems, cannot play H.264; they get the same pictures as WebM, and the message is tested on its own.
+function testClip(whole) {
+  const h264 = !!document.createElement('video').canPlayType('video/mp4; codecs="avc1.42E01E"');
+  if (whole && h264) return;
+  const file = `media/test-${whole ? 'traffic' : 'short'}.${h264 ? 'mp4' : 'webm'}`;
   const src = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
   Object.defineProperty(HTMLMediaElement.prototype, 'src', {
     ...src,
-    set(url) { src.set.call(this, url.replace(/media\/traffic\.mp4$/, 'media/test-traffic.webm')); },
+    set(url) { src.set.call(this, url.replace(/media\/traffic\.mp4$/, file)); },
   });
 }
 
 export const test = base.extend({
-  worker_: [async ({ page }, provide) => {
+  wholeClip: [false, { option: true }],
+  worker_: [async ({ page, wholeClip }, provide) => {
     await page.addInitScript(fakeWorker, detections);
-    await page.addInitScript(webmWithoutH264);
+    await page.addInitScript(testClip, wholeClip);
     await provide();
   }, { auto: true }],
   healthy: [async ({ page }, provide) => {
@@ -65,12 +69,17 @@ export const line = (page) => page.getByRole('slider', { name: 'Counting line po
 export const info = (page) => page.getByRole('button', { name: 'About, limits and appearance' });
 export const sheet = (page) => page.getByRole('dialog');
 
-export const DONE = 'Done: 4 in (3 cars, 1 truck) and 1 out (1 car) in the sample clip.';
+/** The whole clip, as the original Python version counted it. */
+export const WHOLE_DONE = 'Done: 4 in (3 cars, 1 truck) and 1 out (1 car) in the sample clip.';
+export const WHOLE_COUNTS = { car: [3, 1], motorcycle: [0, 0], bus: [0, 0], truck: [1, 0] };
+
+/** What its first 2.4 s hold. */
+export const DONE = 'Done: 3 in (2 cars, 1 truck) and 1 out (1 car) in the sample clip.';
 
 /** Row by row: in and out. */
 export const counts = (page) => page.locator('#counts tr').evaluateAll((rows) => Object.fromEntries(
   rows.map((r) => [r.cells[0].textContent, [Number(r.cells[1].textContent), Number(r.cells[2].textContent)]])));
-export const SAMPLE_COUNTS = { car: [3, 1], motorcycle: [0, 0], bus: [0, 0], truck: [1, 0] };
+export const SAMPLE_COUNTS = { car: [2, 1], motorcycle: [0, 0], bus: [0, 0], truck: [1, 0] };
 
 export async function finish(page) {
   await page.goto('/');
