@@ -98,6 +98,7 @@ async function seek(time) {
   const seeked = once(video, 'seeked');
   video.currentTime = time;
   await seeked;
+  if (video.readyState < 2) await once(video, 'canplay'); // Firefox sometimes says "seeked" before it has the picture
 }
 
 const lineY = () => canvas.height * Number(slider.value) / 100;

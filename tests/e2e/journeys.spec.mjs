@@ -51,7 +51,7 @@ test('the download shows percent, then starting, then the position', async ({ pa
 
 test('stopping and starting again quickly gives the right counts', async ({ page }) => {
   await page.goto('/');
-  await fake(page, { delay: 3 });
+  await fake(page, { delay: 3, holdAt: 16 }); // never finishes, or a fast machine is done before Stop is pressed
   for (let i = 0; i < 4; i++) {
     await main(page).click();
     await page.getByRole('button', { name: 'Stop' }).click();
@@ -59,7 +59,7 @@ test('stopping and starting again quickly gives the right counts', async ({ page
     await expect(main(page)).toBeFocused();
     await expect(line(page)).toBeEnabled();
   }
-  await fake(page, { delay: 0 });
+  await fake(page, { delay: 0, holdAt: Infinity });
   await main(page).click();
   await expect(status(page)).toHaveText(DONE);
   expect(await counts(page)).toEqual(SAMPLE_COUNTS);
