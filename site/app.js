@@ -86,9 +86,10 @@ async function open(url) {
   await loaded;
   if (!video.videoWidth) throw new Error('This file has no video that can be played in your browser.');
   if (video.duration === Infinity) { // recorded webm files have no length until the browser has seen the end
-    const known = once(video, 'durationchange');
+    const atEnd = once(video, 'seeked');
     video.currentTime = 1e7;
-    await known;
+    await atEnd; // the length can arrive earlier, but then this jump would still be running during the first count
+    if (video.duration === Infinity) await once(video, 'durationchange');
   }
 }
 
@@ -301,6 +302,8 @@ $('show-recorded').addEventListener('click', () => {
   showRecorded(true);
   idle(last === SAMPLE ? 'Count the sample clip' : 'Count again');
   $('slow').hidden = true;
+  // Only now: Safari loads a video with an address even with preload="none".
+  if (!$('recorded').src) $('recorded').src = 'media/python-result.mp4';
   $('recorded').play().catch(() => {}); // autoplay may be refused, the controls remain
   status('Recorded output of the original Python version, first 14 seconds. The numbers are drawn in the video.');
 });
