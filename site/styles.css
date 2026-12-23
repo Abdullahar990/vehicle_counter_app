@@ -1,32 +1,114 @@
-:root { --ink: #223247; --muted: #4c5a6b; --line: #d5dce4; --blue: #1d5fa8; }
-* { box-sizing: border-box; }
+/* Page layout. The material and controls are in glass.css. */
+@font-face { font-family: "Inter"; src: url("inter.woff2") format("woff2"); font-weight: 100 900; font-display: swap; }
+
+/* The footage is the only picture, so dark text on a light surround and the reverse. */
 [hidden] { display: none !important; }
-body { margin: 0; font: 16px/1.55 system-ui, sans-serif; color: var(--ink); background: #f3f5f8; }
-main { max-width: 1120px; margin: 0 auto; padding: 24px 16px; }
-h1 { margin: 0; font-size: 2rem; }
-h2 { font-size: 1.1rem; margin: 20px 0 4px; }
-header p, .notes p { margin: 4px 0 0; max-width: 70ch; color: var(--muted); }
-.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin: 20px 0 12px; }
-button, .file span { display: inline-block; min-height: 44px; padding: 10px 18px; font: inherit; font-weight: 600; border-radius: 8px;
-  border: 2px solid var(--blue); background: var(--blue); color: #fff; cursor: pointer; }
-.file span, .quiet { background: #fff; color: var(--blue); }
-.file input { position: absolute; width: 1px; height: 1px; opacity: 0; }
-:focus-visible, .file input:focus-visible + span { outline: 3px solid #d97706; outline-offset: 2px; }
-button:disabled, .file input:disabled + span { background: #e4e8ed; border-color: #e4e8ed; color: #5a6675; cursor: default; }
-.line { font-size: .95rem; }
-.line input:disabled { opacity: .6; }
-.line input { display: block; width: 220px; min-height: 28px; }
-#status { min-height: 3.1em; margin: 0; }
-#status.error { color: #a3180f; font-weight: 600; }
-progress { width: 100%; height: 8px; }
-.result { display: grid; gap: 16px; margin: 8px 0 16px; }
-.stage { background: #10181f; border-radius: 10px; overflow: hidden; }
-canvas, video { display: block; width: 100%; height: auto; max-height: 75vh; object-fit: contain; }
-table { width: 100%; border-collapse: collapse; background: #fff; border: 1px solid var(--line); align-self: start; }
-caption { text-align: left; font-weight: 700; padding-bottom: 6px; }
-th, td { padding: 10px 12px; text-align: left; border-top: 1px solid var(--line); text-transform: capitalize; }
-td { font-size: 1.3rem; font-weight: 700; font-variant-numeric: tabular-nums; }
-.hint { color: #7a4100; }
-footer { max-width: 1120px; margin: 0 auto; padding: 8px 16px 32px; color: var(--muted); font-size: .95rem; }
-a { color: var(--blue); }
-@media (min-width: 900px) { .result { grid-template-columns: 1fr 320px; } }
+html { background: var(--bg); }
+body { margin: 0; min-height: 100dvh; display: flex; flex-direction: column; font: 16px/1.45 var(--font); color: var(--ink); -webkit-font-smoothing: antialiased; }
+h1, h2, h3, p { margin: 0; }
+a { color: inherit; text-underline-offset: 3px; }
+.sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+/* Amber is too pale for a ring on light surfaces, so the ring is ink. */
+:focus-visible { outline: 3px solid var(--ink); }
+
+.top { z-index: 2; display: flex; align-items: center; gap: 10px; align-self: flex-start; margin: calc(12px + env(safe-area-inset-top)) 12px 0; padding: 5px 5px 5px 18px; border-radius: var(--pill); }
+h1 { font-size: 1rem; font-weight: 700; letter-spacing: -.015em; margin-right: 4px; }
+
+main { flex: 1; display: flex; flex-direction: column; min-width: 0; }
+.stage { position: relative; width: 100%; aspect-ratio: 16 / 9; max-height: 68dvh; margin-top: auto; }
+.media { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#overlay { position: absolute; inset: 0; z-index: 1; width: 100%; height: 100%; pointer-events: none; }
+
+/* The counting line's handle: a real vertical range input, so keyboard, mouse and touch come with it. */
+#line { position: absolute; z-index: 3; width: 44px; margin: 0; padding: 0; writing-mode: vertical-lr; direction: ltr; appearance: none; background: none; touch-action: none; cursor: ns-resize; border-radius: 22px; }
+#line::-webkit-slider-runnable-track { width: 44px; background: none; }
+#line::-moz-range-track { background: none; }
+#line::-webkit-slider-thumb { appearance: none; width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--grip) center / 24px no-repeat, var(--accent); box-shadow: 0 0 0 2px #14100a, 0 0 0 4px rgb(255 255 255 / .85), 0 4px 12px rgb(0 0 0 / .4); }
+#line::-moz-range-thumb { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--grip) center / 24px no-repeat, var(--accent); box-shadow: 0 0 0 2px #14100a, 0 0 0 4px rgb(255 255 255 / .85), 0 4px 12px rgb(0 0 0 / .4); }
+#line { --grip: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%231d1500' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m7 15 5 5 5-5M7 9l5-5 5 5'/%3E%3C/svg%3E"); }
+#line:disabled { cursor: default; filter: grayscale(1); }
+#line:focus-visible { outline: none; }
+#line:focus-visible::-webkit-slider-thumb { outline: 3px solid #fff; outline-offset: 5px; }
+#line:focus-visible::-moz-range-thumb { outline: 3px solid #fff; outline-offset: 5px; }
+
+.counts { z-index: 2; margin: 12px; padding: 10px 8px; border-radius: var(--r-card); }
+table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
+th, td { padding: 0; font-weight: 600; }
+th { font-size: .8rem; }
+td { font-size: 1.35rem; font-weight: 700; line-height: 1.3; }
+tr.none th, tr.none td { font-weight: 400; }
+/* Narrow screens: one column for each type, so the panel stays low. */
+table, tbody { display: flex; }
+tbody { flex: 1; }
+thead { display: block; flex: none; }
+thead tr, tbody tr { display: grid; grid-template-rows: 20px 28px 28px; align-items: center; justify-items: center; }
+tbody tr { flex: 1; min-width: 0; }
+thead tr { justify-items: start; padding: 0 6px; }
+thead th:first-child { height: 20px; }
+tbody th { font-size: .74rem; letter-spacing: -.02em; }
+tbody th::first-letter { text-transform: uppercase; }
+
+.dock { z-index: 2; margin: auto 12px calc(12px + env(safe-area-inset-bottom)); padding: 10px; border-radius: 30px; }
+.message { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: 2px 8px 10px; text-align: center; }
+#status { min-height: 2.9em; align-content: center; font-weight: 500; font-variant-numeric: tabular-nums; }
+#alert { display: none; margin-top: 2px; }
+.message.error { text-align: left; }
+.message.error #alert { display: block; }
+.message.error #status { font-weight: 700; }
+.note { margin: -4px 8px 10px; text-align: center; font-size: .9rem; }
+.actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
+.actions .btn { padding: 0 16px; }
+.main { position: relative; display: flex; flex: 1 1 100%; }
+.main .btn { flex: 1; min-height: 52px; font-variant-numeric: tabular-nums; }
+.main .btn:disabled { background: var(--surface); color: var(--ink); box-shadow: inset 0 0 0 1px var(--line); cursor: progress; transform: none; }
+progress { position: absolute; left: 26px; right: 26px; bottom: 6px; width: calc(100% - 52px); height: 4px; appearance: none; border: 0; border-radius: 2px; overflow: hidden; background: var(--surface-2); }
+progress::-webkit-progress-bar { background: var(--surface-2); }
+progress::-webkit-progress-value { background: var(--accent); }
+progress::-moz-progress-bar { background: var(--accent); }
+.file { position: relative; cursor: pointer; }
+.file input { position: absolute; inset: 0; width: 100%; opacity: 0; cursor: pointer; }
+.file:has(:focus-visible) { outline: 3px solid var(--ink); outline-offset: 2px; }
+.file:has(:disabled) { opacity: .45; cursor: default; }
+.file input:disabled { cursor: default; }
+
+.sheet { color: var(--ink); }
+.sheet-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 4px 0 0 14px; }
+h2 { font-size: 1.35rem; letter-spacing: -.022em; }
+/* The sheet opens on its title, so no control shows a ring the visitor did not ask for. */
+h2:focus { outline: none; }
+.copy { padding: 0 14px 8px; }
+h3 { font-size: 1rem; margin: 16px 0 2px; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin-top: 18px; padding: 0 14px; border-radius: 18px; background: var(--glass-press); font-weight: 600; }
+
+/* Wide screens: the footage fills the window and everything floats on it. */
+@media (min-width: 900px) and (min-height: 560px) {
+  body { height: 100dvh; overflow: hidden; }
+  .stage { position: fixed; inset: 0; aspect-ratio: auto; max-height: none; margin: 0; }
+  /* The whole picture, above the controls, unless its shape is close to the window's. */
+  .media { height: calc(100% - 180px); }
+  .stage[data-fit="cover"] .media { height: 100%; object-fit: cover; }
+  .top { position: fixed; top: 16px; left: 16px; margin: 0; }
+  .counts { position: fixed; top: 16px; right: 16px; width: 290px; margin: 0; padding: 12px 20px 14px; }
+  table { display: table; }
+  thead { display: table-header-group; }
+  tbody { display: table-row-group; }
+  thead tr, tbody tr { display: table-row; }
+  th, td { height: 38px; text-align: right; }
+  tr > :first-child { text-align: left; }
+  thead th { height: 28px; }
+  thead th:first-child { height: 28px; }
+  tbody th { font-size: .95rem; letter-spacing: -.01em; }
+  tbody tr + tr > * { border-top: 1px solid var(--line); }
+  /* The recorded video has numbers in its corner and its own controls, so nothing may cover it. */
+  .stage #recorded { top: 76px; height: calc(100% - 76px - 180px); object-fit: contain; }
+  .dock { position: fixed; bottom: 16px; left: 50%; translate: -50% 0; width: max-content; min-width: 560px; max-width: calc(100% - 32px); margin: 0; }
+  .message { max-width: 620px; margin-inline: auto; }
+  #status { min-height: 1.45em; }
+  .actions { flex-wrap: nowrap; }
+  .main { flex: 1 0 250px; }
+  .main .btn { min-height: 48px; }
+}
+/* The first paint, before the script has measured: the sample clip is 16:9. */
+@media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 151/100) and (max-aspect-ratio: 213/100) {
+  .stage:not([data-fit]) .media { height: 100%; object-fit: cover; }
+}

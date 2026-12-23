@@ -4,7 +4,8 @@ import { createServer } from 'node:http';
 import { extname, join, normalize } from 'node:path';
 
 const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css',
-  '.wasm': 'application/wasm', '.mp4': 'video/mp4', '.png': 'image/png' };
+  '.wasm': 'application/wasm', '.mp4': 'video/mp4', '.webm': 'video/webm', '.png': 'image/png',
+  '.webp': 'image/webp', '.woff2': 'font/woff2' };
 const headers = Object.fromEntries(
   JSON.parse(readFileSync('vercel.json')).headers[0].headers.map(({ key, value }) => [key, value]));
 const port = process.env.PORT || 4180;
