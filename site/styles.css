@@ -112,3 +112,40 @@ h3 { font-size: 1rem; margin: 16px 0 2px; }
 @media (min-width: 900px) and (min-height: 560px) and (min-aspect-ratio: 151/100) and (max-aspect-ratio: 213/100) {
   .stage:not([data-fit]) .media { height: 100%; object-fit: cover; }
 }
+
+/* Upright windows: the footage starts at the very top, behind the bar, and the counts and controls follow it. */
+@media (orientation: portrait) and (max-width: 899px) {
+  .top { position: absolute; top: env(safe-area-inset-top); left: 0; z-index: 3; }
+  .stage { margin-top: 0; max-height: 52dvh; }
+  /* The sample clip's centred 4:3 cut keeps x 120 to 840 of 960: every vehicle that crosses the line at 69%. */
+  .stage[data-fit="cover"] .media, .stage:not([data-fit]) .media { object-fit: cover; }
+  .stage:not([data-fit]) { aspect-ratio: 4 / 3; }
+  /* The recording has numbers in its corner, so it stays whole and under the bar. */
+  .stage #recorded { top: 68px; height: calc(100% - 68px); object-fit: contain; }
+  /* Over the footage's lower edge, below the lowest crossing vehicle, and as tall as the room left. */
+  .counts { flex: 1; display: flex; align-items: center; margin: -14px 12px 8px; }
+  table { flex: 1; }
+  .dock { margin-top: 0; }
+  .counts[hidden] ~ .dock { margin-top: auto; }
+  #status { min-height: 0; }
+  .message { margin-bottom: 8px; }
+  .wide { display: none; }
+  .main { order: -1; }
+  .actions .file, #show-recorded, #stop, #again-sample { flex: 1 1 auto; font-size: .875rem; padding: 0 8px; }
+  .actions .btn > svg { display: none; }
+  .actions .file:has(:disabled) { display: none; }
+}
+/* Room to spare: one row for each type, with larger numbers. */
+@media (orientation: portrait) and (max-width: 899px) and (min-height: 740px) {
+  .counts { align-items: stretch; padding: 22px 20px 12px; }
+  table { display: table; }
+  thead { display: table-header-group; }
+  tbody { display: table-row-group; }
+  thead tr, tbody tr { display: table-row; }
+  th, td { text-align: right; vertical-align: middle; }
+  tr > :first-child { text-align: left; }
+  thead th, thead th:first-child { height: 24px; }
+  tbody th { font-size: 1rem; }
+  td { font-size: 1.6rem; }
+  tbody tr + tr > * { border-top: 1px solid var(--line); }
+}

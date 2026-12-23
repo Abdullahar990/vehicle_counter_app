@@ -8,7 +8,7 @@ const STEP = 0.08; // seconds between analysed frames: every second frame at 25 
 const MAX_SECONDS = 60;
 const SAMPLE = [new URL('./media/traffic.mp4', location.href).href, 'the sample clip'];
 
-let loaded = 0, loading = false, size = 0;
+let loaded = 0, loading = false;
 let worker, ready, run = 0, own = null, nextId = 0, current = null, last = SAMPLE;
 const waiting = new Map();
 
@@ -32,8 +32,6 @@ function loadModel() {
     worker.onerror = () => reject(new Error('worker failed to start'));
     ask({}).then(resolve, reject);
   });
-  // The worker reports percent only; the size of the whole download comes from the build.
-  if (!size) fetch('./model/total.json').then((r) => r.json()).then((bytes) => { size = bytes / 1e6; showLoading(); }).catch(() => {});
   // Forget a failed load, so the next click tries again.
   ready.catch(() => {
     worker.terminate();
@@ -52,8 +50,7 @@ const status = (text, isError = false) => {
 function showLoading() {
   if (!loading) return;
   $('progress').value = loaded / 100;
-  const megabytes = size ? `, ${Math.round(loaded / 100 * size)} of ${Math.round(size)} MB` : '';
-  main.textContent = loaded < 100 ? `Downloading ${loaded}%${megabytes}` : 'Starting';
+  main.textContent = loaded < 100 ? `Downloading ${loaded}%` : 'Starting';
   status(loaded < 100 ? 'Downloading the model. This happens once. On a slow connection, watch the recorded result instead.'
     : 'Starting the model.');
 }
@@ -105,10 +102,14 @@ async function seek(time) {
 const lineY = () => canvas.height * Number(slider.value) / 100;
 
 // Fill the window only when the picture's shape is close to it, so little is cut off and the line stays in view.
+// An upright window instead starts with the footage at its top: the sample clip cut to 4:3, any other video whole.
 function fit() {
+  const upright = matchMedia('(orientation: portrait) and (max-width: 899px)').matches;
+  const wide = matchMedia('(min-width: 900px) and (min-height: 560px)').matches;
+  const sample = upright && last === SAMPLE;
   const ratio = (stage.clientWidth / stage.clientHeight) / (canvas.width / canvas.height);
-  stage.dataset.fit = ratio > 0.85 && ratio < 1.2 ? 'cover' : 'contain';
-  stage.style.aspectRatio = matchMedia('(min-width: 900px) and (min-height: 560px)').matches ? '' : `${canvas.width} / ${canvas.height}`;
+  stage.dataset.fit = sample || (!upright && ratio > 0.85 && ratio < 1.2) ? 'cover' : 'contain';
+  stage.style.aspectRatio = wide ? '' : sample ? '4 / 3' : `${canvas.width} / ${canvas.height}`;
 }
 
 // The line and boxes are drawn in screen pixels over the picture, so they stay thin and sharp at any size.
@@ -255,7 +256,7 @@ async function count(url, name) {
     if (me !== run) return;
     loading = false;
     const unplayable = /played/.test(error.message);
-    if (unplayable) { rest(); last = SAMPLE; }
+    if (unplayable) { last = SAMPLE; rest(); }
     status(unplayable ? error.message : 'The model could not be loaded or run. Try again, or watch the recorded result.', true);
     idle(unplayable ? 'Count the sample clip' : 'Try again');
   }
@@ -319,5 +320,6 @@ $('dark').addEventListener('change', ({ target }) => {
 });
 
 showCounts();
-new ResizeObserver(layout).observe(stage);
+// One frame later: layout() can change the stage's own shape, which the observer must not see in the same frame.
+new ResizeObserver(() => requestAnimationFrame(layout)).observe(stage);
 initRefraction();
