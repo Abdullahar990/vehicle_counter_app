@@ -16,10 +16,30 @@ async function infer(data) {
   return output[session.outputNames[0]];
 }
 
+async function download(url, onBytes) {
+  const response = await fetch(url);
+  if (!response.ok) throw new Error(`${url}: HTTP ${response.status}`);
+  const chunks = [];
+  for (let reader = response.body.getReader(), part; !(part = await reader.read()).done;) {
+    chunks.push(part.value);
+    onBytes(part.value.length);
+  }
+  return new Uint8Array(await new Blob(chunks).arrayBuffer());
+}
+
 async function load() {
-  const response = await fetch('./model/yolov8n.onnx');
-  if (!response.ok) throw new Error(`model: HTTP ${response.status}`);
-  const model = new Uint8Array(await response.arrayBuffer());
+  const total = await (await fetch('./model/total.json')).json();
+  let done = 0, shown = -1;
+  const onBytes = (bytes) => {
+    done += bytes;
+    const progress = Math.floor((done / total) * 100);
+    if (progress > shown) self.postMessage({ progress: shown = progress });
+  };
+  const [runtime, model] = await Promise.all([
+    download('./ort/ort-wasm-simd-threaded.asyncify.wasm', onBytes),
+    download('./model/yolov8n.onnx', onBytes),
+  ]);
+  ort.env.wasm.wasmBinary = runtime.buffer;
   for (const provider of navigator.gpu ? ['webgpu', 'wasm'] : ['wasm']) {
     try {
       session = await ort.InferenceSession.create(model, { executionProviders: [provider] });

@@ -30,7 +30,7 @@ npm test
 
 - No accuracy has been measured. The model can confuse trucks, buses and vans.
 - The tracker is simpler than ByteTrack: vehicles that hide each other can swap identities.
-- Only the first 60 seconds of a video are analysed, and the first visit downloads about 40 MB.
+- Only the first 60 seconds of a video are analysed, and the first visit downloads about 18 MB (compressed).
 - The original Python app labelled a vehicle by the single frame at the line. The port uses the label with the most confidence over all its frames.
 - The Flask version needs its own videos: the two large sample files were replaced by short clips in `site/media/`.
 
