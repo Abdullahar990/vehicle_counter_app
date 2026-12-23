@@ -48,10 +48,14 @@ async function detect(bitmap) {
   return decode(tensor.data, tensor.dims[2], fit);
 }
 
-self.onmessage = async ({ data: { id, bitmap } }) => {
-  try {
-    self.postMessage({ id, result: bitmap ? await detect(bitmap) : await load() });
-  } catch (error) {
-    self.postMessage({ id, error: String(error) });
-  }
+// One request at a time: overlapping runs on one WebGPU session never finish.
+let queue = Promise.resolve();
+self.onmessage = ({ data: { id, bitmap } }) => {
+  queue = queue.then(async () => {
+    try {
+      self.postMessage({ id, result: bitmap ? await detect(bitmap) : await load() });
+    } catch (error) {
+      self.postMessage({ id, error: String(error) });
+    }
+  });
 };

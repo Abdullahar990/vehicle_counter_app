@@ -10,7 +10,7 @@ This is a browser port of my original Flask app, which is in [`legacy-flask/`](l
 
 ## How it works
 
-1. Every second frame of a 25 fps video goes to YOLOv8n, exported to ONNX and run with ONNX Runtime Web: on the graphics chip through WebGPU if possible, otherwise on the processor.
+1. One frame every 0.08 seconds (every second frame at 25 fps) goes to YOLOv8n, exported to ONNX and run with ONNX Runtime Web: on the graphics chip through WebGPU if possible, otherwise on the processor.
 2. A small tracker follows each box between frames by overlap and speed.
 3. A vehicle is counted "in" when its centre moves down over the line, and "out" when it moves up.
 

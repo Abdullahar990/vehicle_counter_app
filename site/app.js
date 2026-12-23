@@ -4,9 +4,8 @@ const $ = (id) => document.getElementById(id);
 const video = $('source'), canvas = $('view'), ctx = canvas.getContext('2d');
 const STEP = 0.08; // seconds between analysed frames: every second frame at 25 fps, like the original
 const MAX_SECONDS = 60;
-const LINE = 500 / 720; // the original line sits at y = 500 on a 720 px high frame
 
-let worker, ready, run = 0, own = null, nextId = 0;
+let worker, ready, run = 0, own = null, nextId = 0, current = null;
 const waiting = new Map();
 
 function ask(message, transfer = []) {
@@ -27,6 +26,12 @@ function loadModel() {
     };
     worker.onerror = () => reject(new Error('worker failed to start'));
     ask({}).then(resolve, reject);
+  });
+  // Forget a failed load, so the next click tries again.
+  ready.catch(() => {
+    worker.terminate();
+    waiting.clear();
+    ready = undefined;
   });
   return ready;
 }
@@ -62,6 +67,12 @@ async function open(url) {
   video.src = url;
   video.load();
   await loaded;
+  if (!video.videoWidth) throw new Error('This file has no video that can be played in your browser.');
+  if (video.duration === Infinity) { // recorded webm files have no length until the browser has seen the end
+    const known = once(video, 'durationchange');
+    video.currentTime = 1e7;
+    await known;
+  }
 }
 
 async function seek(time) {
@@ -93,7 +104,10 @@ function draw(tracks, line) {
   }
 }
 
+const lineY = () => canvas.height * Number($('line').value) / 100;
+
 function setRunning(running) {
+  $('line').disabled = running; // moving the line halfway would mix two different counts
   $('stop').hidden = !running;
   $('sample').disabled = $('file').disabled = running;
   $('progress').hidden = !running;
@@ -103,8 +117,11 @@ async function count(url, name) {
   const me = ++run;
   setRunning(true);
   showCounts();
+  $('recorded').pause();
   $('recorded').hidden = true;
+  $('slow').hidden = true;
   canvas.hidden = false;
+  current = null;
   try {
     status('Loading the model (about 13 MB, plus the runtime). It is kept by your browser for next time.');
     await open(url);
@@ -113,7 +130,7 @@ async function count(url, name) {
     canvas.width = Math.round(video.videoWidth * scale);
     canvas.height = Math.round(video.videoHeight * scale);
     await seek(0);
-    const line = canvas.height * (Number($('line').value) / 100 || LINE);
+    const line = lineY();
     const counter = new Counter(line);
     draw([], line);
     const provider = await loadModel();
@@ -126,6 +143,7 @@ async function count(url, name) {
       const tracks = counter.update(await ask({ bitmap }, [bitmap]));
       if (me !== run) return;
       draw(tracks, line);
+      current = tracks;
       showCounts(counter.counts);
       frames += 1;
       const perFrame = (performance.now() - started) / frames;
@@ -137,12 +155,8 @@ async function count(url, name) {
     status(`Done: ${total('in')} in and ${total('out')} out in ${name}.${video.duration > MAX_SECONDS ? ` Only the first ${MAX_SECONDS} seconds were analysed.` : ''}`);
   } catch (error) {
     if (me !== run) return;
-    ready = undefined; // let the next click try again
-    worker?.terminate();
-    waiting.clear();
     status(/played/.test(error.message) ? error.message
-      : 'The model could not run in this browser. You can watch the recorded result instead.', true);
-    $('slow').hidden = false;
+      : 'The model could not be loaded or run. Try again, or watch the recorded result.', true);
   } finally {
     if (me === run) setRunning(false);
   }
@@ -163,7 +177,10 @@ $('stop').addEventListener('click', () => {
   status('Stopped.');
   $('sample').focus();
 });
-$('line').addEventListener('input', ({ target }) => { $('line-value').textContent = `${target.value}% from the top`; });
+$('line').addEventListener('input', ({ target }) => {
+  $('line-value').textContent = `${target.value}% from the top`;
+  if (current) draw(current, lineY());
+});
 $('show-recorded').addEventListener('click', () => {
   run += 1;
   setRunning(false);

@@ -23,8 +23,8 @@
       <button id="sample" type="button">Count the sample clip</button>
       <label class="file"><input id="file" type="file" accept="video/*"><span>Use my own video</span></label>
       <button id="stop" type="button" class="quiet" hidden>Stop</button>
-      <label class="line">Line position: <output id="line-value" for="line">69% from the top</output>
-        <input id="line" type="range" min="10" max="90" value="69.44" step="any"></label>
+      <div class="line"><label for="line">Line position</label>: <span id="line-value">69% from the top</span>
+        <input id="line" type="range" min="10" max="90" value="69" step="1" aria-describedby="line-value"></div>
     </section>
 
     <p id="status" role="status">Press "Count the sample clip" to start. The first run downloads about 40 MB.</p>
@@ -47,7 +47,7 @@
 
     <section class="notes">
       <h2>How it works</h2>
-      <p>Every second frame goes to YOLOv8n, which finds cars, motorcycles, buses and trucks. A small tracker follows each box from frame to frame, and a vehicle is counted when its centre crosses the line.</p>
+      <p>About 12 frames per second of video go to YOLOv8n, which finds cars, motorcycles, buses and trucks. A small tracker follows each box from frame to frame, and a vehicle is counted when its centre crosses the line.</p>
       <h2>Limits</h2>
       <p>It makes mistakes: the model can confuse trucks, buses and vans, and vehicles that hide each other can be missed. No accuracy has been measured. Only the first 60 seconds of a video are analysed.</p>
     </section>
