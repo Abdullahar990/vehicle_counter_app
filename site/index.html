@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Vehicle counter: YOLOv8 in your browser</title>
+  <meta name="description" content="Counts cars, trucks, buses and motorcycles crossing a line in a video. The YOLOv8n model runs in your browser, so your video never leaves your device.">
+  <meta property="og:title" content="Vehicle counter: YOLOv8 in your browser">
+  <meta property="og:description" content="Counts vehicles crossing a line in a video, on your own device.">
+  <meta property="og:type" content="website">
+  <meta property="og:image" content="https://abdullah-vehicle-counter.vercel.app/og.png">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23223247'/%3E%3Cpath d='M4 20h24' stroke='%2322e06a' stroke-width='3'/%3E%3Crect x='9' y='9' width='14' height='15' rx='2' fill='none' stroke='%23ffd23f' stroke-width='2.5'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <main>
+    <header>
+      <h1>Vehicle counter</h1>
+      <p>Counts vehicles that cross the green line. The YOLOv8n model runs in your browser, so a video you choose never leaves your device.</p>
+    </header>
+
+    <section class="controls" aria-label="Choose a video">
+      <button id="sample" type="button">Count the sample clip</button>
+      <label class="file"><input id="file" type="file" accept="video/*"><span>Use my own video</span></label>
+      <button id="stop" type="button" class="quiet" hidden>Stop</button>
+      <label class="line">Line position: <output id="line-value" for="line">69% from the top</output>
+        <input id="line" type="range" min="10" max="90" value="69.44" step="any"></label>
+    </section>
+
+    <p id="status" role="status">Press "Count the sample clip" to start. The first run downloads about 40 MB.</p>
+    <progress id="progress" max="1" value="0" aria-label="Video analysed" hidden></progress>
+
+    <section class="result">
+      <div class="stage">
+        <canvas id="view" width="960" height="540" role="img" aria-label="Video frame with the counting line and a box around each vehicle"></canvas>
+        <video id="recorded" src="media/python-result.mp4" controls muted playsinline preload="none" hidden aria-label="Recorded result of the Python version"></video>
+      </div>
+      <table>
+        <caption>Vehicles counted</caption>
+        <thead><tr><th scope="col">Type</th><th scope="col">In (down)</th><th scope="col">Out (up)</th></tr></thead>
+        <tbody id="counts"></tbody>
+      </table>
+    </section>
+
+    <p id="slow" class="hint" hidden>Your device is slow with this model. The recorded result below shows the same clip.</p>
+    <button id="show-recorded" type="button" class="quiet">Watch the recorded Python result</button>
+
+    <section class="notes">
+      <h2>How it works</h2>
+      <p>Every second frame goes to YOLOv8n, which finds cars, motorcycles, buses and trucks. A small tracker follows each box from frame to frame, and a vehicle is counted when its centre crosses the line.</p>
+      <h2>Limits</h2>
+      <p>It makes mistakes: the model can confuse trucks, buses and vans, and vehicles that hide each other can be missed. No accuracy has been measured. Only the first 60 seconds of a video are analysed.</p>
+    </section>
+    <video id="source" muted playsinline preload="auto" hidden></video>
+  </main>
+  <footer>
+    <a href="https://github.com/Abdullahar990/vehicle_counter_app">Source code</a> (AGPL-3.0). Uses <a href="https://github.com/ultralytics/ultralytics">Ultralytics YOLOv8</a> and <a href="https://onnxruntime.ai">ONNX Runtime Web</a>.
+  </footer>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
