@@ -1,0 +1,147 @@
+/* glass-kit 1.2.0. Master copy: ui-kit/glass.css. An app changes only the "Per app" tokens. */
+/* ===== GLASS KIT: TOKENS =====
+   Copy this block into each app. An app changes only the values under "Per app". */
+:root {
+  /* Per app */
+  --accent: #ffbe2e;
+  --accent-ink: #1d1500;
+
+  --bg: #f3f5f7;
+  --surface: #ffffff;
+  --surface-2: #e8ecf0;
+  --ink: #0d1317;
+  --ink-2: #4b5861;
+  --line: rgb(13 19 23 / .12);
+
+  /* Tint floors: 0.60 light, 0.72 dark. At these values --ink keeps 4.5:1 or better over any
+     backdrop, pressed states included. Never go lower, and never put --ink-2 or --accent text on glass. */
+  --glass-tint: rgb(255 255 255 / .60);
+  --glass-solid: #f8fafb;
+  --glass-blur: 14px;
+  --glass-sat: 1.7;
+  --glass-edge-hi: rgb(255 255 255 / .95);
+  --glass-edge-lo: rgb(255 255 255 / .35);
+  --glass-rim: rgb(13 19 23 / .10);
+  --glass-shadow: 0 1px 2px rgb(8 20 30 / .10), 0 12px 32px -8px rgb(8 20 30 / .28);
+  --glass-press: rgb(13 19 23 / .09);
+  --thumb: #ffffff;
+  --thumb-edge: rgb(13 19 23 / .06);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%230d1317' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+
+  /* Concentric corners: inner radius = outer radius - padding */
+  --r-sheet: 34px;
+  --r-card: 24px;
+  --r-control: 14px;
+  --pill: 999px;
+
+  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+  --spring: linear(0, .009, .037 2.1%, .153 4.6%, .578 11.8%, .77 16%, .911 20.7%, 1.003 26.2%, 1.043 31.2%, 1.052 36.6%, 1.012 56%, .998 71%, 1);
+  --fast: 160ms cubic-bezier(.2,.8,.2,1);
+  color-scheme: light;
+}
+:root[data-theme="dark"] {
+  --accent: #ffc94d;
+  --accent-ink: #1d1500;
+  --bg: #0b1014;
+  --surface: #161d23;
+  --surface-2: #232c34;
+  --ink: #f1f5f7;
+  --ink-2: #a9b6bf;
+  --line: rgb(255 255 255 / .14);
+  --glass-tint: rgb(18 25 31 / .72);
+  --glass-solid: #1b242b;
+  --glass-edge-hi: rgb(255 255 255 / .42);
+  --glass-edge-lo: rgb(255 255 255 / .12);
+  --glass-rim: rgb(0 0 0 / .45);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 16px 40px -8px rgb(0 0 0 / .6);
+  --glass-press: rgb(255 255 255 / .10);
+  --thumb: #5a6b79;
+  --thumb-edge: rgb(255 255 255 / .34);
+  --chevron: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23f1f5f7' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  color-scheme: dark;
+}
+
+/* ===== GLASS KIT: MATERIAL =====
+   For things that float above content: bars, menus, sheets, controls on photos.
+   Never on cards, tables, forms or page sections, and never glass inside glass. */
+.glass {
+  position: relative;
+  isolation: isolate;
+  color: var(--ink);
+  background: var(--glass-tint);
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
+  box-shadow: 0 0 0 .5px var(--glass-rim), var(--glass-shadow);
+}
+/* The lit edge: bright where light lands (top left), a weaker return at bottom right */
+.glass::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  padding: 1.25px;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(135deg, var(--glass-edge-hi), var(--glass-edge-lo) 28%, transparent 48%, transparent 58%, var(--glass-edge-lo) 78%, var(--glass-edge-hi));
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .glass { background: var(--glass-solid); }
+}
+@media (prefers-reduced-transparency: reduce), (prefers-contrast: more) {
+  .glass { background: var(--glass-solid); -webkit-backdrop-filter: none; backdrop-filter: none !important; box-shadow: 0 0 0 1px var(--ink-2); }
+  .glass::before { display: none; }
+}
+@media (forced-colors: active) { .glass { border: 1px solid CanvasText; } }
+
+/* ===== GLASS KIT: CONTROLS ===== */
+*, *::before, *::after { box-sizing: border-box; }
+button, input, select { font: inherit; color: inherit; }
+/* The same in every browser: our own arrow, and no spinner buttons. Set only background-color on a select, or the arrow goes. */
+select { appearance: none; padding-right: 40px; background: var(--chevron) right 12px center / 18px no-repeat; }
+input[type="number"] { appearance: textfield; -moz-appearance: textfield; }
+input[type="number"]::-webkit-inner-spin-button, input[type="number"]::-webkit-outer-spin-button { appearance: none; margin: 0; }
+button { border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: var(--pill); font-weight: 600; white-space: nowrap; transition: transform 420ms var(--spring), background var(--fast), filter var(--fast); }
+.btn:active { transform: scale(.96); }
+.btn-primary { background: var(--accent); color: var(--accent-ink); box-shadow: inset 0 1px 0 rgb(255 255 255 / .28); }
+.btn-plain { background: var(--surface-2); }
+.btn-bar:active, .icon-btn:active { background: var(--glass-press); }
+.icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 50%; transition: background var(--fast), transform 420ms var(--spring); }
+@media (hover: hover) {
+  .btn-primary:hover { filter: brightness(1.08); }
+  .btn-plain:hover { filter: brightness(.97); }
+  .btn-bar:hover, .icon-btn:hover { background: var(--glass-press); }
+}
+.icon { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+
+.segmented { display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 4px; border-radius: var(--pill); }
+.segmented button { position: relative; z-index: 2; min-height: 44px; padding: 0 20px; border-radius: var(--pill); font-weight: 600; }
+.segmented .thumb { position: absolute; z-index: 0; top: 4px; bottom: 4px; left: 0; width: var(--w, 0); transform: translateX(var(--x, 0)); border-radius: var(--pill); background: var(--thumb); box-shadow: inset 0 0 0 1px var(--thumb-edge), 0 1px 1px rgb(8 20 30 / .12), 0 3px 10px rgb(8 20 30 / .16); transition: transform 520ms var(--spring), width 520ms var(--spring); }
+
+.switch { appearance: none; position: relative; width: 52px; height: 32px; margin: 0; border-radius: var(--pill); background: color-mix(in srgb, var(--ink-2) 55%, transparent); cursor: pointer; transition: background var(--fast); }
+.switch::after { content: ""; position: absolute; top: 3px; left: 3px; width: 26px; height: 26px; border-radius: 50%; background: #fff; box-shadow: 0 2px 6px rgb(0 0 0 / .3); transition: transform 460ms var(--spring); }
+.switch:checked { background: var(--accent); }
+.switch:checked::after { transform: translateX(20px); }
+
+.menu { position: absolute; top: calc(100% + 10px); right: 0; width: min(320px, calc(100vw - 28px)); padding: 8px; border-radius: 26px; transform-origin: top right; transition: transform 380ms var(--spring), opacity var(--fast), visibility 0s; }
+.menu[hidden] { display: block; visibility: hidden; opacity: 0; transform: scale(.86); transition: transform 160ms ease-in, opacity 140ms, visibility 0s 160ms; }
+.menu .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; border-radius: 18px; text-align: left; font-weight: 500; }
+.menu button.row:hover { background: var(--glass-press); }
+
+.sheet { position: fixed; inset: 0; height: fit-content; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 12px; border: 0; border-radius: var(--r-sheet); overflow: auto; }
+.sheet::backdrop { background: rgb(4 12 18 / .34); }
+.sheet[open] { animation: sheet-in 480ms var(--spring); }
+@keyframes sheet-in { from { opacity: 0; transform: translateY(28px) scale(.96); } }
+
+.toast { position: fixed; z-index: 40; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); padding: 14px 22px; border-radius: var(--pill); font-weight: 600; translate: -50% 0; transition: transform 480ms var(--spring), opacity var(--fast); }
+.toast[hidden] { display: block; opacity: 0; transform: translateY(24px); pointer-events: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  /* Not 1ms transitions: elements without one would get it too, and colours would change in steps. */
+  *, *::before, *::after { animation-duration: 1ms !important; transition: none !important; }
+}
