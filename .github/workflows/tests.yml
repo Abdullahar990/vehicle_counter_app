@@ -1,0 +1,72 @@
+# glass-kit CI 1.2.0. Without the database steps. Master copy: ui-kit/ci/tests.yml.
+name: Tests
+on:
+  push:
+    branches: [main, glass]
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      update_screens:
+        description: Make new screenshot baselines and upload them for a person to look at
+        type: boolean
+        default: false
+permissions:
+  contents: read
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  APP_DIR: .
+jobs:
+  logic:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults: { run: { working-directory: "${{ env.APP_DIR }}" } }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npm audit --omit=dev --audit-level=high
+      - run: npm test
+  browser:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      # Each engine and window size runs on its own machine, so nothing waits for anything else.
+      matrix: { engine: [chromium, firefox, webkit], size: [390, 1440] }
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      # The @model test uses the runner's Google Chrome, which plays the H.264 sample clip.
+      - run: npm run build
+      - run: npx playwright test --project=${{ matrix.engine }}-${{ matrix.size }} ${{ inputs.update_screens && matrix.engine == 'chromium' && '--update-snapshots' || '' }}
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: report-${{ matrix.engine }}-${{ matrix.size }}
+          path: |
+            playwright-report
+            test-results
+          retention-days: 14
+      # Only the pictures, so a person can look at new ones without downloading the traces.
+      - if: ${{ !cancelled() && matrix.engine == 'chromium' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: "screens-${{ matrix.size }}", path: tests/e2e/screens, if-no-files-found: ignore, retention-days: 14 }
+  speed:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with: { node-version: 26, cache: npm }
+      - run: npm ci
+      - run: npm run build
+      - run: npx --yes @lhci/cli@0.18.0 autorun
+      - if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with: { name: lighthouse, path: .lighthouseci, include-hidden-files: true, retention-days: 14 }
