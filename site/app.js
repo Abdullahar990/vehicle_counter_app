@@ -131,7 +131,7 @@ function paint() {
   const scale = Math[cover ? 'max' : 'min'](canvas.clientWidth / canvas.width, canvas.clientHeight / canvas.height);
   const left = (canvas.clientWidth - canvas.width * scale) / 2, top = (canvas.clientHeight - canvas.height * scale) / 2;
   // On a narrow picture the handle goes nearer the edge, off the vehicles that cross there.
-  const x1 = Math.max(left + canvas.width * scale * 0.04, width < 600 ? 30 : 38), x2 = Math.min(left + canvas.width * scale * 0.96, width - 8);
+  const x1 = Math.max(left + canvas.width * scale * 0.04, width < 600 ? 22 : 38), x2 = Math.min(left + canvas.width * scale * 0.96, width - 8);
   const y = top + lineY() * scale;
 
   for (const [colour, thick] of [['rgb(10 8 4 / .75)', 7], [getComputedStyle(slider).getPropertyValue('--accent'), 3]]) {
