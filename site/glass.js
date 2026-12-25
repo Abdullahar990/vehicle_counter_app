@@ -1,4 +1,4 @@
-/* glass-kit 1.3.0. Master copy: ui-kit/glass.js
+/* glass-kit 1.3.1. Master copy: ui-kit/glass.js
    1.3.0: the blur is plain CSS and the lens only bends it, so a lens that cannot draw no longer takes the blur away.
           Sheets stay below the demo notice ([data-notice]).
    1.1.0: ES export, returns a cleanup function, gives elements added later the lens too,
@@ -80,9 +80,9 @@ function watchNotice() {
     if (now !== last) root.style.setProperty("--notice", (last = now) + "px");
   };
   measure();
-  addEventListener("scroll", measure, { passive: true });
+  window.addEventListener("scroll", measure, { passive: true });
   // The window, a font that loads late, or the notice arriving with the page
   const size = new ResizeObserver(measure);
   size.observe(document.body);
-  return () => { removeEventListener("scroll", measure); size.disconnect(); root.style.removeProperty("--notice"); };
+  return () => { window.removeEventListener("scroll", measure); size.disconnect(); root.style.removeProperty("--notice"); };
 }
