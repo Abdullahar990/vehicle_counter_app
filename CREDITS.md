@@ -4,7 +4,7 @@
 
 | | |
 |---|---|
-| Files | `site/media/traffic.mp4`, `site/media/poster.webp` (one frame of it), `site/media/python-result.mp4` (the Python version's output on it), `site/og.png` (screenshot) and the test copies in `tests/e2e/fixtures/` (`short.mp4`, `short.webm`, `traffic.webm`) |
+| Files | `site/media/traffic.mp4`, `site/media/poster.webp` (one frame of it), `site/media/python-result.mp4` (the Python version's output on it), `site/og.png` (screenshot) and the test copies in `tests/e2e/fixtures/` (`short.*`, `traffic.webm`, `own.*`, `no-duration.webm`) and the screenshots in `tests/e2e/screens/` |
 | Source | "Traffic in a city's avenues and bridges", Mixkit, clip 4239: https://mixkit.co/free-stock-video/traffic-in-a-citys-avenues-and-bridges-4239/ |
 | Licence | [Mixkit Stock Video Free License](https://mixkit.co/license/). It allows downloading, copying, modifying and distributing the clip in commercial and non-commercial projects, without attribution. Limits are in [Mixkit's user terms](https://mixkit.co/terms/). |
 | Checked | 25 December 2026, on the clip's own page |
