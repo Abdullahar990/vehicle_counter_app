@@ -97,10 +97,12 @@ async function seek(time) {
   if (Math.abs(video.currentTime - time) < 0.001) return;
   const seeked = once(video, 'seeked');
   // On a busy processor Chromium can say "seeked" while it still holds the frame before (measured: 48 of 2088 jumps).
-  // The limit is for tabs in the background, where no frame is ever shown.
+  // It always reports the shown frame, so a busy machine gets a full second. Safari does not report a jump within the same
+  // picture, and no browser reports anything in a background tab: there the wait stays short.
+  const limit = navigator.userAgentData && !document.hidden ? 1000 : 150;
   const shown = video.requestVideoFrameCallback && Promise.race([
     new Promise((done) => { video.requestVideoFrameCallback(done); }),
-    new Promise((done) => { setTimeout(done, 150); }),
+    new Promise((done) => { setTimeout(done, limit); }),
   ]);
   video.currentTime = time;
   await seeked;
