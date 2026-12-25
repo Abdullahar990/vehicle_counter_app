@@ -56,12 +56,12 @@ tbody th::first-letter { text-transform: uppercase; }
 
 .dock { z-index: 2; margin: auto 12px calc(12px + env(safe-area-inset-bottom)); padding: 10px; border-radius: 30px; }
 .message { display: flex; align-items: flex-start; justify-content: center; gap: 8px; margin: 2px 8px 10px; text-align: center; }
-#status { min-height: 2.9em; align-content: center; font-weight: 500; font-variant-numeric: tabular-nums; }
+#status { min-height: 2.9em; align-content: center; text-wrap: balance; font-weight: 500; font-variant-numeric: tabular-nums; }
 #alert { display: none; margin-top: 2px; }
 .message.error { text-align: left; }
 .message.error #alert { display: block; }
 .message.error #status { font-weight: 700; }
-.note { margin: -4px 8px 10px; text-align: center; font-size: .9rem; }
+.note { margin: -4px 8px 10px; text-align: center; text-wrap: balance; font-size: .9rem; }
 .actions { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; }
 .actions .btn { padding: 0 16px; }
 .main { position: relative; display: flex; flex: 1 1 100%; }
