@@ -141,3 +141,14 @@ test('the recorded result replaces the live view and counting brings it back', a
   await expect(status(page)).toHaveText(DONE);
   await expect(line(page)).toBeVisible();
 });
+
+test('stopping before the first picture after the recorded result shows the still frame', async ({ page }) => {
+  await page.goto('/');
+  await fake(page, { holdDownload: true });
+  await page.getByRole('button', { name: /recorded result/ }).click();
+  await expect(page.locator('#recorded')).toBeVisible();
+  await page.route(/\.(mp4|webm)$/, () => {}); // the clip never arrives
+  await main(page).click();
+  await page.getByRole('button', { name: 'Stop' }).click();
+  await expect(page.locator('#poster')).toBeVisible();
+});

@@ -1,4 +1,4 @@
-# glass-kit CI 1.3.0. Without the database steps. Master copy: ui-kit/ci/tests.yml.
+# glass-kit CI 1.3.2. Without the database steps. Master copy: ui-kit/ci/tests.yml.
 name: Tests
 on:
   push:
@@ -31,7 +31,7 @@ jobs:
       - run: npm test
   browser:
     runs-on: ubuntu-24.04
-    timeout-minutes: 30
+    timeout-minutes: 50
     strategy:
       fail-fast: false
       # Each engine and window size runs on its own machine, so nothing waits for anything else.
@@ -41,7 +41,14 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with: { node-version: 26, cache: npm }
       - run: npm ci
-      - run: npx playwright install --with-deps ${{ matrix.engine }}
+      # Ubuntu's servers are sometimes very slow. A new try needs the old installer gone, because it holds a lock.
+      - run: |
+          for i in 1 2 3; do
+            timeout 600 npx playwright install --with-deps ${{ matrix.engine }} && exit 0
+            sudo killall -q -w apt-get dpkg || true
+            sudo dpkg --configure -a
+          done
+          exit 1
       # The @model test uses the runner's Google Chrome, which plays the H.264 sample clip.
       - run: npm run build
       - run: npx playwright test --project=${{ matrix.engine }}-${{ matrix.size }} ${{ inputs.update_screens && matrix.engine == 'chromium' && '--update-snapshots' || '' }}

@@ -281,6 +281,7 @@ $('file').addEventListener('change', ({ target }) => {
 });
 $('stop').addEventListener('click', () => {
   halt();
+  if (!current) rest(); // no frame was drawn yet
   idle('Count again');
   status('Stopped.');
   main.focus();
