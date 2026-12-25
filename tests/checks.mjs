@@ -1,4 +1,5 @@
-/* glass-kit tests 1.1.2. Master copy: ui-kit/tests/checks.mjs
+/* glass-kit tests 1.2.0. Master copy: ui-kit/tests/checks.mjs
+   1.2.0: expectBlur also wants sheets nearly solid; expectScrollbars also wants the kit's scrollbar in sheets.
    1.1.1: expectBlur reads the style in Firefox and WebKit, whose screenshots leave backdrop-filter out.
    1.1.0: expectBlur, expectScrollbars and expectNoticeClear are new. expectGlassContrast also runs expectBlur.
    1.0.5: text that cannot be seen (clipped by a scroller, or behind a sticky part of the glass) is not measured.
@@ -81,6 +82,14 @@ export async function expectBlur(page, selector) {
   const glass = page.locator(selector).first();
   await expect(glass).toBeVisible();
   await settle(page);
+  // Sheets hold text and forms: at least 0.88 solid in light, 0.92 in dark.
+  const [tint, floor] = await glass.evaluate((el) => {
+    if (!el.matches('dialog.sheet')) return [1, 0];
+    const c = document.createElement('canvas').getContext('2d');
+    c.fillStyle = getComputedStyle(el).backgroundColor; c.fillRect(0, 0, 1, 1);
+    return [c.getImageData(0, 0, 1, 1).data[3] / 255, document.documentElement.dataset.theme === 'dark' ? .92 : .88];
+  });
+  expect(tint, `${selector}: how solid the sheet is`).toBeGreaterThanOrEqual(floor - .005);
   // Playwright's screenshots in Firefox and WebKit are painted without backdrop-filter: they show sharp stripes where
   // a screen recording of the same page shows them blurred. So there the style must hold a real blur and no lens.
   if (page.context().browser().browserType().name() !== 'chromium') {
@@ -154,6 +163,11 @@ export async function expectScrollbars(page) {
     return scrolls && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && s.scrollbarWidth !== 'none' && !el.matches('.sheet-scroll, textarea');
   }).map((el) => `<${el.tagName.toLowerCase()} class="${el.className}">`));
   expect(raw, 'raw scrollbars').toEqual([]);
+  // The kit's scrollbar in sheets is 8px wide and stops 30px before each end, clear of the rounded corners.
+  const wrong = await page.evaluate(() => (CSS.supports('selector(::-webkit-scrollbar)') && matchMedia('(pointer: fine)').matches ? [...document.querySelectorAll('.sheet-scroll')] : [])
+    .map((el) => [getComputedStyle(el, '::-webkit-scrollbar').width, getComputedStyle(el, '::-webkit-scrollbar-track').marginTop])
+    .filter(([width, margin]) => width !== '8px' || margin !== '30px'));
+  expect(wrong, 'scrollbars in sheets').toEqual([]);
 }
 
 /** An open sheet leaves the demo notice in view. */
