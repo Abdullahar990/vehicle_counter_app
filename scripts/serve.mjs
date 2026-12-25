@@ -14,7 +14,11 @@ createServer((req, res) => {
   const path = normalize(new URL(req.url, 'http://x').pathname).replace(/\/$/, '/index.html');
   const file = join('dist', path);
   let size;
-  try { size = statSync(file).size; } catch { res.writeHead(404).end('Not found'); return; }
+  try { size = statSync(file).size; } catch {
+    // Vercel answers unknown addresses with 404.html by itself.
+    res.writeHead(404, { ...headers, 'Content-Type': types['.html'] }).end(readFileSync('dist/404.html'));
+    return;
+  }
   const base = { ...headers, 'Content-Type': types[extname(file)] || 'application/octet-stream', 'Accept-Ranges': 'bytes' };
   const range = /^bytes=(\d+)-(\d*)$/.exec(req.headers.range || '');
   if (range) {

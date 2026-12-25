@@ -24,7 +24,7 @@
 
   <main>
     <div class="stage" id="stage">
-      <img id="poster" class="media" src="media/poster.webp" width="960" height="540" fetchpriority="high" alt="A frame of the sample clip: a motorway with a truck and cars">
+      <img id="poster" class="media" src="media/poster.webp" width="960" height="540" fetchpriority="high" alt="A frame of the sample clip: a city freeway with traffic in both directions under a bridge">
       <canvas id="view" class="media" width="960" height="540" role="img" aria-label="Video frame being counted"></canvas>
       <canvas id="overlay" aria-hidden="true"></canvas>
       <label class="sr-only" for="line">Counting line position</label>
@@ -46,7 +46,7 @@
         <p id="status" role="status">Your video stays on your device. The first run downloads about 18&nbsp;MB.</p>
       </div>
       <p id="locked" class="note" hidden>The line is locked while counting<span class="wide">, so that one count uses one line</span>.</p>
-      <p id="slow" class="note" hidden>Your device is slow with this model. The recorded result shows the same clip.</p>
+      <p id="slow" class="note" hidden>Your device is slow with this model. The recorded result shows the sample clip.</p>
       <div class="actions">
         <div class="main">
           <button id="sample" type="button" class="btn btn-primary">Count the sample clip</button>
@@ -61,6 +61,7 @@
   </main>
 
   <dialog class="sheet glass" id="sheet" data-refract aria-labelledby="sheet-title">
+    <div class="sheet-scroll">
     <div class="sheet-head">
       <h2 id="sheet-title" tabindex="-1" autofocus>About this counter</h2>
       <button id="close" type="button" class="icon-btn" aria-label="Close"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg></button>
@@ -73,8 +74,9 @@
       <h3>Privacy</h3>
       <p>The model runs in your browser, so a video you choose never leaves your device.</p>
       <h3>Credits and licence</h3>
-      <p><a href="https://github.com/Abdullahar990/vehicle_counter_app">Source code</a> under the <a href="https://github.com/Abdullahar990/vehicle_counter_app/blob/main/LICENSE">AGPL-3.0 licence</a>. Uses <a href="https://github.com/ultralytics/ultralytics">Ultralytics YOLOv8</a> and <a href="https://onnxruntime.ai">ONNX Runtime Web</a>. Icons from <a href="https://lucide.dev">Lucide</a> (ISC).</p>
+      <p><a href="https://github.com/Abdullahar990/vehicle_counter_app">Source code</a> under the <a href="https://github.com/Abdullahar990/vehicle_counter_app/blob/main/LICENSE">AGPL-3.0 licence</a>. Uses <a href="https://github.com/ultralytics/ultralytics">Ultralytics YOLOv8</a> and <a href="https://onnxruntime.ai">ONNX Runtime Web</a>. Icons from <a href="https://lucide.dev">Lucide</a> (ISC). Sample clip: <a href="https://mixkit.co/free-stock-video/traffic-in-a-citys-avenues-and-bridges-4239/">Mixkit, clip 4239</a>.</p>
       <label class="row">Dark appearance <input class="switch" type="checkbox" role="switch" id="dark"></label>
+    </div>
     </div>
   </dialog>
 

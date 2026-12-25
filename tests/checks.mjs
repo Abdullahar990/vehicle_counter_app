@@ -1,4 +1,7 @@
-/* glass-kit tests 1.0.4. Master copy: ui-kit/tests/checks.mjs
+/* glass-kit tests 1.1.1. Master copy: ui-kit/tests/checks.mjs
+   1.1.1: expectBlur reads the style in Firefox and WebKit, whose screenshots leave backdrop-filter out.
+   1.1.0: expectBlur, expectScrollbars and expectNoticeClear are new. expectGlassContrast also runs expectBlur.
+   1.0.5: text that cannot be seen (clipped by a scroller, or behind a sticky part of the glass) is not measured.
    Fields are measured where their text is, not over their border, corners or the date picker icon.
    Every check first waits for running animations and transitions to end. */
 import { expect } from '@playwright/test';
@@ -72,6 +75,89 @@ export async function expectTouchTargets(page, { ignore = 'p a, li a, dd a' } = 
 
 const BUSY = 'repeating-conic-gradient(#fff 0 25%, #000 0 50%) 0 0/46px 46px, #e33';
 
+/** The blur must not depend on the lens: with the lens filters deleted, sharp black and white stripes behind the glass
+    may not stay sharp. The limit is a share of what the glass's own tint lets through, so nearly solid sheets are held to it too. */
+export async function expectBlur(page, selector) {
+  const glass = page.locator(selector).first();
+  await expect(glass).toBeVisible();
+  await settle(page);
+  // Playwright's screenshots in Firefox and WebKit are painted without backdrop-filter: they show sharp stripes where
+  // a screen recording of the same page shows them blurred. So there the style must hold a real blur and no lens.
+  if (page.context().browser().browserType().name() !== 'chromium') {
+    const filter = await glass.evaluate((el) => getComputedStyle(el).backdropFilter || getComputedStyle(el).webkitBackdropFilter);
+    expect(parseFloat(filter.match(/blur\(([\d.]+)px\)/)?.[1] ?? 0), `${selector}: blur in "${filter}"`).toBeGreaterThanOrEqual(5);
+    expect(filter).not.toContain('url(');
+    return;
+  }
+  const through = await glass.evaluate((el) => {
+    const lens = [...document.querySelectorAll('body > svg filter[id^=lens]')].map((f) => [f, f.parentNode]);
+    lens.forEach(([f]) => f.remove());
+    const back = document.createElement('div'), css = document.createElement('style');
+    el.dataset.blurGlass = '';
+    // Only the glass itself is measured, on a square part of it, without its contents.
+    css.textContent = '[data-blur-glass] > * { visibility: hidden !important; } [data-blur-glass] * { visibility: hidden !important; } [data-blur-glass], [data-blur-glass]::before { color: transparent !important; transition: none !important; }';
+    back.style.cssText = 'z-index:2147483647;margin:0;background:repeating-linear-gradient(90deg,#000 0 40px,#fff 40px 80px)';
+    if (el.closest('dialog:modal, [popover]:popover-open')) {
+      back.style.cssText += ';position:fixed;inset:0';
+      document.body.append(back);
+    } else {
+      const r = el.getBoundingClientRect(), s = getComputedStyle(el);
+      back.style.position = s.position === 'fixed' ? 'fixed' : 'absolute';
+      back.style.zIndex = s.zIndex;
+      el.before(back);
+      back.style.left = back.style.top = '0px';
+      const at = back.getBoundingClientRect();
+      Object.assign(back.style, { left: `${r.left - at.left - 60}px`, top: `${r.top - at.top - 60}px`, width: `${r.width + 120}px`, height: `${r.height + 120}px` });
+    }
+    document.head.append(css);
+    window.undoBlurTest = () => { back.remove(); css.remove(); delete el.dataset.blurGlass; lens.forEach(([f, parent]) => parent.append(f)); };
+    // Painted on a canvas, because a color-mix() tint is not written as rgb().
+    const c = document.createElement('canvas').getContext('2d');
+    c.fillStyle = getComputedStyle(el).backgroundColor; c.fillRect(0, 0, 1, 1);
+    return 255 - c.getImageData(0, 0, 1, 1).data[3];
+  });
+  let jump;
+  try {
+    await page.evaluate(() => new Promise((done) => requestAnimationFrame(() => requestAnimationFrame(done))));
+    const shot = (await glass.screenshot({ animations: 'disabled' })).toString('base64');
+    jump = await page.evaluate(async (png) => {
+      const img = new Image(); img.src = `data:image/png;base64,${png}`; await img.decode();
+      const c = document.createElement('canvas'); c.width = img.width; c.height = img.height;
+      const ctx = c.getContext('2d', { willReadFrequently: true }); ctx.drawImage(img, 0, 0);
+      const y = Math.floor(img.height / 2), edge = Math.min(Math.floor(img.width * .1), 30 * devicePixelRatio);
+      const d = ctx.getImageData(edge, y, img.width - 2 * edge, 1).data;
+      let most = 0;
+      // Over 2 CSS pixels, so a sharp edge that falls between two screen pixels counts in full.
+      const step = 2 * Math.ceil(devicePixelRatio);
+      for (let i = 0; i + step * 4 < d.length; i += 4) most = Math.max(most, Math.abs(d[i + 1] - d[i + 1 + step * 4]));
+      return most;
+    }, shot);
+  } finally {
+    await page.evaluate(() => window.undoBlurTest());
+  }
+  await settle(page);
+  expect(jump, `${selector}: stripes behind the glass stay sharp without the lens (${jump} of ${through} levels in 2px)`).toBeLessThanOrEqual(Math.max(3, through * .3));
+}
+
+/** Nothing that scrolls shows the browser's own scrollbar: strips hide it, sheets use the kit's, which ends before the corners.
+    Screenshots cannot show this, because test browsers hide scrollbars. */
+export async function expectScrollbars(page) {
+  await settle(page);
+  const raw = await page.evaluate(() => [...document.querySelectorAll('body *')].filter((el) => {
+    const s = getComputedStyle(el);
+    const scrolls = (/auto|scroll/.test(s.overflowX) && el.scrollWidth > el.clientWidth + 1) || (/auto|scroll/.test(s.overflowY) && el.scrollHeight > el.clientHeight + 1);
+    return scrolls && el.checkVisibility({ opacityProperty: true, visibilityProperty: true }) && s.scrollbarWidth !== 'none' && !el.matches('.sheet-scroll, textarea');
+  }).map((el) => `<${el.tagName.toLowerCase()} class="${el.className}">`));
+  expect(raw, 'raw scrollbars').toEqual([]);
+}
+
+/** An open sheet leaves the demo notice in view. */
+export async function expectNoticeClear(page) {
+  await settle(page);
+  const [notice, sheet] = await page.evaluate(() => [document.querySelector('[data-notice]').getBoundingClientRect().bottom, document.querySelector('dialog.sheet[open]').getBoundingClientRect().top]);
+  expect(sheet, 'top of the sheet, below the notice').toBeGreaterThanOrEqual(notice);
+}
+
 /** Puts black, white and a busy pattern behind one piece of glass and measures real pixels behind each text. */
 export async function expectGlassContrast(page, selector, minimum = 4.5) {
   const glass = page.locator(selector).first();
@@ -102,6 +188,14 @@ export async function expectGlassContrast(page, selector, minimum = 4.5) {
         const range = document.createRange(); range.selectNodeContents(n);
         const r = range.getBoundingClientRect();
         if (r.width < 2 || r.height < 2) continue;
+        let hidden = [...el.querySelectorAll('*')].some((c) => getComputedStyle(c).position === 'sticky' && !c.contains(p)
+          && (({ top, bottom, left, right }) => r.top < bottom && r.bottom > top && r.left < right && r.right > left)(c.getBoundingClientRect()));
+        for (let a = p.parentElement; a && !hidden; a = a.parentElement) {
+          if (!/auto|scroll|hidden|clip/.test(getComputedStyle(a).overflowX)) continue;
+          const box = a.getBoundingClientRect();
+          hidden = r.left < box.left - 1 || r.right > box.right + 1;
+        }
+        if (hidden) continue;
         found.push({ text: n.textContent.trim().slice(0, 30), color: getComputedStyle(p).color, x: r.x - clip.x, y: r.y - clip.y, w: r.width, h: r.height });
       }
       for (const f of el.querySelectorAll('input:not([type=checkbox], [type=radio], [type=range]), select, textarea')) {
@@ -151,6 +245,7 @@ export async function expectGlassContrast(page, selector, minimum = 4.5) {
     for (const m of measured) if (m.ratio < minimum) failures.push(`${name}: "${m.text}" ${m.ratio.toFixed(2)}`);
   }
   expect(failures, `contrast on ${selector}`).toEqual([]);
+  await expectBlur(page, selector);
 }
 
 /** Tab reaches only controls inside the open sheet, Escape closes it, focus returns to the opener. */

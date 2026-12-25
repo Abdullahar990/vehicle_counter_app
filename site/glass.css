@@ -1,4 +1,4 @@
-/* glass-kit 1.2.0. Master copy: ui-kit/glass.css. An app changes only the "Per app" tokens. */
+/* glass-kit 1.3.1. Master copy: ui-kit/glass.css. An app changes only the "Per app" tokens. */
 /* ===== GLASS KIT: TOKENS =====
    Copy this block into each app. An app changes only the values under "Per app". */
 :root {
@@ -22,7 +22,12 @@
   --glass-edge-hi: rgb(255 255 255 / .95);
   --glass-edge-lo: rgb(255 255 255 / .35);
   --glass-rim: rgb(13 19 23 / .10);
-  --glass-shadow: 0 1px 2px rgb(8 20 30 / .10), 0 12px 32px -8px rgb(8 20 30 / .28);
+  /* Sheets hold text and forms, so they are nearly solid */
+  --sheet-tint: rgb(255 255 255 / .92);
+  /* Bars rest just above the page. A deep shadow under them reads as a grey smudge where the page is plain. */
+  --glass-shadow: 0 1px 2px rgb(8 20 30 / .05), 0 4px 14px -6px rgb(8 20 30 / .10);
+  /* Menus, sheets and toasts come out over everything else */
+  --float-shadow: 0 1px 2px rgb(8 20 30 / .10), 0 12px 32px -8px rgb(8 20 30 / .28);
   --glass-press: rgb(13 19 23 / .09);
   --thumb: #ffffff;
   --thumb-edge: rgb(13 19 23 / .06);
@@ -53,7 +58,9 @@
   --glass-edge-hi: rgb(255 255 255 / .42);
   --glass-edge-lo: rgb(255 255 255 / .12);
   --glass-rim: rgb(0 0 0 / .45);
-  --glass-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 16px 40px -8px rgb(0 0 0 / .6);
+  --sheet-tint: rgb(22 30 37 / .94);
+  --glass-shadow: 0 1px 2px rgb(0 0 0 / .25), 0 4px 14px -6px rgb(0 0 0 / .35);
+  --float-shadow: 0 1px 2px rgb(0 0 0 / .4), 0 16px 40px -8px rgb(0 0 0 / .6);
   --glass-press: rgb(255 255 255 / .10);
   --thumb: #5a6b79;
   --thumb-edge: rgb(255 255 255 / .34);
@@ -73,6 +80,8 @@
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-sat));
   box-shadow: 0 0 0 .5px var(--glass-rim), var(--glass-shadow);
 }
+.menu.glass, .sheet.glass, .toast.glass { --glass-shadow: var(--float-shadow); }
+.sheet.glass { --glass-tint: var(--sheet-tint); }
 /* The lit edge: bright where light lands (top left), a weaker return at bottom right */
 .glass::before {
   content: "";
@@ -133,12 +142,20 @@ button { border: 0; background: none; cursor: pointer; -webkit-tap-highlight-col
 .menu .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; width: 100%; min-height: 48px; padding: 0 14px; border-radius: 18px; text-align: left; font-weight: 500; }
 .menu button.row:hover { background: var(--glass-press); }
 
-.sheet { position: fixed; inset: 0; height: fit-content; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); margin: auto; padding: 12px; border: 0; border-radius: var(--r-sheet); overflow: auto; }
+.sheet { position: fixed; inset: var(--notice, 0px) 0 0; height: fit-content; width: min(560px, calc(100vw - 24px)); max-height: calc(100dvh - var(--notice, 0px) - 24px); margin: auto; padding: 0; border: 0; border-radius: var(--r-sheet); overflow: hidden; }
+/* It scrolls inside, so the lit edge stays put. Our own scrollbar ends before the rounded corners, and the same room is kept
+   on the left. A part that reaches both edges uses margin-inline: calc(-1 * var(--sheet-pad)). */
+.sheet-scroll { --sheet-pad: 12px; max-height: inherit; padding: 12px var(--sheet-pad); overflow: hidden auto; border-radius: inherit; scrollbar-gutter: stable both-edges; }
+@supports selector(::-webkit-scrollbar) and (scrollbar-gutter: stable both-edges) { .sheet-scroll { --sheet-pad: 4px; } }
+.sheet-scroll::-webkit-scrollbar { width: 8px; }
+.sheet-scroll::-webkit-scrollbar-track { margin-block: 30px; background: none; }
+.sheet-scroll::-webkit-scrollbar-thumb { border: 2px solid transparent; border-radius: var(--pill); background: color-mix(in srgb, var(--ink-2) 60%, transparent) padding-box; }
+@supports not selector(::-webkit-scrollbar) { .sheet-scroll { scrollbar-width: thin; scrollbar-color: color-mix(in srgb, var(--ink-2) 60%, transparent) transparent; } }
 .sheet::backdrop { background: rgb(4 12 18 / .34); }
 .sheet[open] { animation: sheet-in 480ms var(--spring); }
 @keyframes sheet-in { from { opacity: 0; transform: translateY(28px) scale(.96); } }
 
-.toast { position: fixed; z-index: 40; left: 50%; bottom: calc(28px + env(safe-area-inset-bottom)); padding: 14px 22px; border-radius: var(--pill); font-weight: 600; translate: -50% 0; transition: transform 480ms var(--spring), opacity var(--fast); }
+.toast { position: fixed; z-index: 40; left: 50%; width: max-content; max-width: calc(100vw - 32px); text-align: center; bottom: calc(28px + env(safe-area-inset-bottom)); padding: 14px 22px; border-radius: var(--pill); font-weight: 600; translate: -50% 0; transition: transform 480ms var(--spring), opacity var(--fast); }
 .toast[hidden] { display: block; opacity: 0; transform: translateY(24px); pointer-events: none; }
 
 @media (prefers-reduced-motion: reduce) {

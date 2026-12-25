@@ -1,4 +1,4 @@
-import { expectGlassContrast, expectSheetKeyboard, withoutBackdropFilter } from '../checks.mjs';
+import { expectBlur, expectGlassContrast, expectScrollbars, expectSheetKeyboard, withoutBackdropFilter } from '../checks.mjs';
 import { DONE, expect, fake, finish, info, main, sheet, status, test } from './fixtures.mjs';
 
 // The checks put style tags into the page, which the site's own policy would refuse.
@@ -24,6 +24,16 @@ test.describe('contrast', () => {
     });
   }
 
+  for (const colorScheme of ['light', 'dark']) {
+    test(`${colorScheme}: the glass still blurs when the lens cannot draw`, async ({ page }) => {
+      await page.emulateMedia({ colorScheme, reducedMotion: 'reduce' });
+      await page.goto('/');
+      for (const glass of ['.top', '.counts', '.dock']) await expectBlur(page, glass);
+      await info(page).click();
+      await expectBlur(page, '.sheet');
+    });
+  }
+
   test('no backdrop-filter: solid panels and counting works', async ({ page }) => {
     await withoutBackdropFilter(page);
     await finish(page);
@@ -34,6 +44,17 @@ test.describe('contrast', () => {
 const solid = (page) => page.locator('.dock').evaluate((el) => {
   const s = getComputedStyle(el);
   return s.backdropFilter === 'none' || s.webkitBackdropFilter === 'none';
+});
+
+test('no page or sheet shows a raw scrollbar', async ({ page }) => {
+  for (const [width, height] of [[390, 844], [320, 640]]) {
+    await page.setViewportSize({ width, height });
+    await page.goto('/');
+    await expectScrollbars(page);
+    await info(page).click();
+    await expectScrollbars(page);
+    await expect(page.locator('#sheet > .sheet-scroll')).toBeVisible();
+  }
 });
 
 test('at most four elements refract', async ({ page }) => {

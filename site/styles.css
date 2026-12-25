@@ -80,6 +80,11 @@ h2:focus { outline: none; }
 h3 { font-size: 1rem; margin: 16px 0 2px; }
 .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 56px; margin-top: 18px; padding: 0 14px; border-radius: 18px; background: var(--glass-press); font-weight: 600; }
 
+/* The page for an unknown address */
+.lost { align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
+.lost h1 { font-size: 1.35rem; }
+.lost a { margin-top: 8px; text-decoration: none; }
+
 /* Wide screens: the footage fills the window and everything floats on it. */
 @media (min-width: 900px) and (min-height: 560px) {
   body { height: 100dvh; overflow: hidden; }
@@ -99,8 +104,9 @@ h3 { font-size: 1rem; margin: 16px 0 2px; }
   thead th:first-child { height: 28px; }
   tbody th { font-size: .95rem; letter-spacing: -.01em; }
   tbody tr + tr > * { border-top: 1px solid var(--line); }
-  /* The recorded video has numbers in its corner and its own controls, so nothing may cover it. */
-  .stage #recorded { top: 76px; height: calc(100% - 76px - 180px); object-fit: contain; }
+  /* The recorded video has numbers in its corner and its own controls, so nothing may cover it. The player
+     has the recording's shape, or its controls would hang over the page beside the picture. */
+  .stage #recorded { top: 76px; height: calc(100% - 76px - 180px); width: auto; max-width: 100%; aspect-ratio: 16 / 9; margin-inline: auto; object-fit: contain; }
   .dock { position: fixed; bottom: 16px; left: 50%; translate: -50% 0; width: max-content; min-width: 560px; max-width: calc(100% - 32px); margin: 0; }
   .message { max-width: 620px; margin-inline: auto; }
   #status { min-height: 1.45em; }
@@ -113,20 +119,17 @@ h3 { font-size: 1rem; margin: 16px 0 2px; }
   .stage:not([data-fit]) .media { height: 100%; object-fit: cover; }
 }
 
-/* Upright windows: the footage starts at the very top, behind the bar, and the counts and controls follow it. */
+/* Upright windows: the whole picture under the bar, then the counts and controls. */
 @media (orientation: portrait) and (max-width: 899px) {
-  .top { position: absolute; top: env(safe-area-inset-top); left: 0; z-index: 3; }
-  .stage { margin-top: 0; max-height: 52dvh; }
-  /* The sample clip's centred 4:3 cut keeps x 120 to 840 of 960: every vehicle that crosses the line at 69%. */
-  .stage[data-fit="cover"] .media, .stage:not([data-fit]) .media { object-fit: cover; }
-  .stage:not([data-fit]) { aspect-ratio: 4 / 3; }
-  /* The recording has numbers in its corner, so it stays whole and under the bar. */
-  .stage #recorded { top: 68px; height: calc(100% - 68px); object-fit: contain; }
+  /* An upright video of one's own must leave room for the counts and Stop. */
+  .stage { margin-top: 12px; max-height: 44dvh; }
   /* Over the footage's lower edge, below the lowest crossing vehicle, and as tall as the room left. */
   .counts { flex: 1; display: flex; align-items: center; margin: -14px 12px 8px; }
   table { flex: 1; }
   .dock { margin-top: 0; }
-  .counts[hidden] ~ .dock { margin-top: auto; }
+  /* The recording has no counts beside it, so it and the controls sit together in the middle of the room. */
+  main:has(.counts[hidden]) { justify-content: center; }
+  .counts[hidden] ~ .dock { margin-top: 16px; }
   #status { min-height: 0; }
   .message { margin-bottom: 8px; }
   .wide { display: none; }

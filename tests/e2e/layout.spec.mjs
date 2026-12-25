@@ -52,26 +52,58 @@ for (const [name, open] of Object.entries(SCREENS)) {
   });
 }
 
-test('a phone starts with the footage, keeps every crossing in view and does not scroll', async ({ page, viewport }) => {
+// Vehicles cross the line from edge to edge (video x 95 to 960 of 960), so an upright window shows the whole picture.
+test('an upright window shows the whole picture under the bar and does not scroll', async ({ page, viewport }) => {
   test.skip(viewport.width < 700, 'sets its own sizes');
-  for (const [width, height] of [[390, 844], [390, 664]]) {
+  for (const [width, height] of [[320, 640], [390, 844], [390, 664], [768, 1024]]) {
     await page.setViewportSize({ width, height });
     await page.goto('/');
     await fake(page, { holdAt: 2 }); // running, when the controls are tallest
     for (const running of [false, true]) {
       if (running) await main(page).click();
       if (running) await expect(page.getByText('The line is locked while counting')).toBeVisible();
-      const [stage, counts, dock] = await Promise.all(['#stage', '.counts', '.dock'].map((s) => page.locator(s).boundingBox()));
-      expect(stage.y).toBe(0);
+      const [bar, stage, counts, dock] = await Promise.all(['.top', '#stage', '.counts', '.dock'].map((s) => page.locator(s).boundingBox()));
+      expect(stage.y, 'nothing covers the top of the picture').toBeGreaterThanOrEqual(bar.y + bar.height);
+      expect(Math.abs(stage.width / stage.height - 16 / 9), 'nothing is cut off').toBeLessThan(0.01);
       expect(dock.y - (counts.y + counts.height), 'no gap above the dock').toBeLessThanOrEqual(9);
       expect(await page.evaluate(() => document.documentElement.scrollHeight - innerHeight), `${width}x${height}`).toBeLessThanOrEqual(0);
-      // In video pixels, the widest crossing vehicles of the sample span x 123 to 827 and reach down to y 466.
-      const scale = stage.height / 540, left = (stage.width - 960 * scale) / 2;
-      expect(left + 123 * scale).toBeGreaterThanOrEqual(0);
-      expect(left + 827 * scale).toBeLessThanOrEqual(width);
-      expect(counts.y).toBeGreaterThanOrEqual(466 * scale);
+      // The counts may overlap only the strip below the lowest crossing vehicle (video y 410 of 540).
+      expect(counts.y - stage.y).toBeGreaterThanOrEqual(stage.height * 410 / 540);
     }
   }
+});
+
+test('counting an upright video on a tablet keeps the controls in the window', async ({ page, viewport }) => {
+  test.skip(viewport.width < 700, 'sets its own size');
+  await page.setViewportSize({ width: 768, height: 1024 });
+  await page.goto('/');
+  await fake(page, { holdAt: 16 });
+  await page.getByLabel('Use my own video').setInputFiles(file('own.mp4'));
+  await expect(page.getByRole('button', { name: 'Stop' })).toBeInViewport({ ratio: 1 });
+});
+
+test('a label is drawn only when it fits its box', async ({ page }) => {
+  await page.addInitScript(() => {
+    const { strokeRect, fillText } = CanvasRenderingContext2D.prototype;
+    let box = 0;
+    window.labels = [];
+    CanvasRenderingContext2D.prototype.strokeRect = function (x, y, w, h) { box = w; strokeRect.call(this, x, y, w, h); };
+    CanvasRenderingContext2D.prototype.fillText = function (text, x, y) {
+      window.labels.push({ over: this.measureText(text).width + 10 - box, y });
+      fillText.call(this, text, x, y);
+    };
+  });
+  await finish(page);
+  const labels = await page.evaluate(() => window.labels);
+  expect(labels.filter((l) => l.over > 0.5 || l.y < 0)).toEqual([]);
+});
+
+test('an unknown address shows a way back, not a blank page', async ({ browser, baseURL }) => {
+  const page = await browser.newPage({ baseURL }); // its own page: the 404 is expected here
+  expect((await page.goto('/nope/deeper')).status()).toBe(404);
+  await page.getByRole('link', { name: 'Open the counter' }).click();
+  await expect(page.locator('#sample')).toBeVisible();
+  await page.close();
 });
 
 test('links and images answer', async ({ page, request }) => {

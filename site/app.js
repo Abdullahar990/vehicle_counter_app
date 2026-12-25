@@ -111,14 +111,13 @@ async function seek(time) {
 const lineY = () => canvas.height * Number(slider.value) / 100;
 
 // Fill the window only when the picture's shape is close to it, so little is cut off and the line stays in view.
-// An upright window instead starts with the footage at its top: the sample clip cut to 4:3, any other video whole.
+// An upright window shows every video whole: vehicles cross the sample clip's line from edge to edge.
 function fit() {
   const upright = matchMedia('(orientation: portrait) and (max-width: 899px)').matches;
   const wide = matchMedia('(min-width: 900px) and (min-height: 560px)').matches;
-  const sample = upright && last === SAMPLE;
   const ratio = (stage.clientWidth / stage.clientHeight) / (canvas.width / canvas.height);
-  stage.dataset.fit = sample || (!upright && ratio > 0.85 && ratio < 1.2) ? 'cover' : 'contain';
-  stage.style.aspectRatio = wide ? '' : sample ? '4 / 3' : `${canvas.width} / ${canvas.height}`;
+  stage.dataset.fit = !upright && ratio > 0.85 && ratio < 1.2 ? 'cover' : 'contain';
+  stage.style.aspectRatio = wide ? '' : `${canvas.width} / ${canvas.height}`;
 }
 
 // The line and boxes are drawn in screen pixels over the picture, so they stay thin and sharp at any size.
@@ -131,7 +130,8 @@ function paint() {
   const cover = getComputedStyle(canvas).objectFit === 'cover';
   const scale = Math[cover ? 'max' : 'min'](canvas.clientWidth / canvas.width, canvas.clientHeight / canvas.height);
   const left = (canvas.clientWidth - canvas.width * scale) / 2, top = (canvas.clientHeight - canvas.height * scale) / 2;
-  const x1 = Math.max(left + canvas.width * scale * 0.04, 38), x2 = Math.min(left + canvas.width * scale * 0.96, width - 8);
+  // On a narrow picture the handle goes nearer the edge, off the vehicles that cross there.
+  const x1 = Math.max(left + canvas.width * scale * 0.04, width < 600 ? 30 : 38), x2 = Math.min(left + canvas.width * scale * 0.96, width - 8);
   const y = top + lineY() * scale;
 
   for (const [colour, thick] of [['rgb(10 8 4 / .75)', 7], [getComputedStyle(slider).getPropertyValue('--accent'), 3]]) {
@@ -148,16 +148,19 @@ function paint() {
   const tag = width < 600 ? 14 : 19;
   for (const { box, name, id } of current ?? []) {
     const [a, b, c, d] = box.map((v, i) => v * scale + (i % 2 ? top : left));
-    for (const [colour, thick] of [['rgb(0 0 0 / .55)', 3.5], ['#fff', 1.5]]) {
+    for (const [colour, thick] of width < 600 ? [['rgb(0 0 0 / .55)', 2.5], ['#fff', 1]] : [['rgb(0 0 0 / .55)', 3.5], ['#fff', 1.5]]) {
       pen.strokeStyle = colour;
       pen.lineWidth = thick;
       pen.strokeRect(a, b, c - a, d - b);
     }
-    const label = `${name} ${id}`;
+    // A label wider than its box would cover the neighbours, so small boxes go without one.
+    const label = `${name} ${id}`, wideness = pen.measureText(label).width + 10;
+    if (wideness > c - a) continue;
+    const over = Math.max(b - tag, 0); // a vehicle at the top edge keeps its label in the picture
     pen.fillStyle = 'rgb(12 14 16 / .85)';
-    pen.fillRect(a - 0.75, b - tag, pen.measureText(label).width + 10, tag);
+    pen.fillRect(a - 0.75, over, wideness, tag);
     pen.fillStyle = '#fff';
-    pen.fillText(label, a + 4, b - tag / 2 + 0.5);
+    pen.fillText(label, a + 4, over + tag / 2 + 0.5);
   }
 
   // The handle sits on the line's left end; its travel matches 10% to 90% of the picture.
@@ -208,7 +211,7 @@ function idle(label) {
 }
 
 const words = (counts, way) => {
-  const parts = Object.entries(counts).filter(([, c]) => c[way]).map(([name, c]) => `${c[way]} ${name}${c[way] > 1 ? (name === 'bus' ? 'es' : 's') : ''}`);
+  const parts = Object.entries(counts).filter(([, c]) => c[way]).map(([name, c]) => `${c[way]}\u00a0${name}${c[way] > 1 ? (name === 'bus' ? 'es' : 's') : ''}`);
   const total = Object.values(counts).reduce((sum, c) => sum + c[way], 0);
   return [total, parts.length ? ` (${parts.join(', ')})` : ''];
 };
@@ -314,7 +317,7 @@ $('show-recorded').addEventListener('click', () => {
   // Only now: Safari loads a video with an address even with preload="none".
   if (!$('recorded').src) $('recorded').src = 'media/python-result.mp4';
   $('recorded').play().catch(() => {}); // autoplay may be refused, the controls remain
-  status('Recorded output of the original Python version, first 14 seconds. The numbers are drawn in the video.');
+  status('Recorded output of the original Python version: 14\u00a0in, 21\u00a0out. This browser version: 14\u00a0in, 22\u00a0out. No accuracy has been measured.');
 });
 
 const sheet = $('sheet');

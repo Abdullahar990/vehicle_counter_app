@@ -1,4 +1,4 @@
-import { expect, finish, line, main, status, test } from './fixtures.mjs';
+import { DONE, expect, finish, line, main, status, test } from './fixtures.mjs';
 
 // Where the handle's centre is for a value: its travel is the box less one handle.
 const at = async (page, value) => {
@@ -59,7 +59,7 @@ test('a moved line changes what is counted', async ({ page }) => {
   await page.keyboard.press('Home');
   await main(page).click();
   await expect(status(page)).toHaveText(/^Done: /);
-  await expect(status(page)).not.toHaveText(/3 in .* 1 out/);
+  await expect(status(page)).not.toHaveText(DONE);
   await expect(line(page)).toBeEnabled();
   await finish(page); // a fresh visit starts at 69% again
 });

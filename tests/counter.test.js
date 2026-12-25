@@ -58,12 +58,13 @@ test('a letterboxed box maps back to video pixels', () => {
   assert.deepEqual(decode(data, 1, fit), []);
 });
 
-test('the bundled clip gives the same counts as the original Python tracker', () => {
-  // Detections of every second frame, saved from Ultralytics; its ByteTrack counted 3 cars and 1 truck in, 1 car out.
+test('the bundled clip: the browser tracker on saved detections, close to but not the same as the Python version', () => {
+  // Detections of every second frame, saved from Ultralytics (scripts/count_clip.py). The app starts at the second one
+  // and its line is at 69%. Python's ByteTrack counted 14 cars in and 21 cars out on the same clip.
   const frames = JSON.parse(readFileSync(new URL('./fixtures/traffic-detections.json', import.meta.url)));
-  const counter = new Counter(540 * 500 / 720);
-  frames.forEach((f) => counter.update(f));
+  const counter = new Counter(540 * 0.69);
+  frames.slice(1).forEach((f) => counter.update(f));
   assert.deepEqual(counter.counts, {
-    car: { in: 3, out: 1 }, motorcycle: { in: 0, out: 0 }, bus: { in: 0, out: 0 }, truck: { in: 1, out: 0 },
+    car: { in: 13, out: 21 }, motorcycle: { in: 0, out: 0 }, bus: { in: 0, out: 1 }, truck: { in: 1, out: 0 },
   });
 });

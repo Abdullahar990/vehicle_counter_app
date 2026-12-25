@@ -69,17 +69,17 @@ export const line = (page) => page.getByRole('slider', { name: 'Counting line po
 export const info = (page) => page.getByRole('button', { name: 'About, limits and appearance' });
 export const sheet = (page) => page.getByRole('dialog');
 
-/** The whole clip, as the original Python version counted it. */
-export const WHOLE_DONE = 'Done: 4 in (3 cars, 1 truck) and 1 out (1 car) in the sample clip.';
-export const WHOLE_COUNTS = { car: [3, 1], motorcycle: [0, 0], bus: [0, 0], truck: [1, 0] };
+/** The whole clip, as this browser version counts it. The Python version counts 14 cars in and 21 out. */
+export const WHOLE_DONE = 'Done: 14 in (13 cars, 1 truck) and 22 out (21 cars, 1 bus) in the sample clip.';
+export const WHOLE_COUNTS = { car: [13, 21], motorcycle: [0, 0], bus: [0, 1], truck: [1, 0] };
 
 /** What its first 2.4 s hold. */
-export const DONE = 'Done: 3 in (2 cars, 1 truck) and 1 out (1 car) in the sample clip.';
+export const DONE = 'Done: 1 in (1 car) and 3 out (2 cars, 1 bus) in the sample clip.';
 
 /** Row by row: in and out. */
 export const counts = (page) => page.locator('#counts tr').evaluateAll((rows) => Object.fromEntries(
   rows.map((r) => [r.cells[0].textContent, [Number(r.cells[1].textContent), Number(r.cells[2].textContent)]])));
-export const SAMPLE_COUNTS = { car: [2, 1], motorcycle: [0, 0], bus: [0, 0], truck: [1, 0] };
+export const SAMPLE_COUNTS = { car: [1, 2], motorcycle: [0, 0], bus: [0, 1], truck: [0, 0] };
 
 export async function finish(page) {
   await page.goto('/');

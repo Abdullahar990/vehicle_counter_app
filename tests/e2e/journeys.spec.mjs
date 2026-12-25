@@ -15,7 +15,7 @@ test('the first view is a frame of the sample clip and loads nothing of the mode
 test.describe('the whole sample clip', () => {
   test.use({ wholeClip: true });
   // One test per browser makes all 175 seeks. In Chromium that is the @model test, with the real model.
-  test('is counted: 3 cars and 1 truck in, 1 car out', async ({ page, browserName, viewport }) => {
+  test('is counted: 14 in and 22 out', async ({ page, browserName, viewport }) => {
     test.skip(viewport.width < 700, 'once per browser');
     test.skip(browserName === 'chromium', 'model.spec.mjs counts it');
     test.setTimeout(240_000);
@@ -137,6 +137,8 @@ test('the recorded result replaces the live view and counting brings it back', a
   expect(panels[0].y + panels[0].height).toBeLessThanOrEqual(recording.y);
   expect(panels[1].y).toBeGreaterThanOrEqual(recording.y + recording.height);
   await expect(status(page)).toContainText('Recorded output of the original Python version');
+  // The player is the recording's own shape, so its controls never hang over the page beside it.
+  expect(Math.abs(recording.width / recording.height - 16 / 9)).toBeLessThan(0.02);
   await main(page).click();
   await expect(status(page)).toHaveText(DONE);
   await expect(line(page)).toBeVisible();
