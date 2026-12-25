@@ -100,13 +100,11 @@ async function seek(time) {
   // It always reports the shown frame, so a busy machine gets a full second. Safari does not report a jump within the same
   // picture, and no browser reports anything in a background tab: there the wait stays short.
   const limit = navigator.userAgentData && !document.hidden ? 1000 : 150;
-  const shown = video.requestVideoFrameCallback && Promise.race([
-    new Promise((done) => { video.requestVideoFrameCallback(done); }),
-    new Promise((done) => { setTimeout(done, limit); }),
-  ]);
+  const shown = video.requestVideoFrameCallback && new Promise((done) => { video.requestVideoFrameCallback(done); });
   video.currentTime = time;
   await seeked;
-  await shown;
+  // The clock starts here: a jump that itself takes long must not use up the wait.
+  if (shown) await Promise.race([shown, new Promise((done) => { setTimeout(done, limit); })]);
   if (video.readyState < 2) await once(video, 'canplay'); // Firefox sometimes says "seeked" before it has the picture
 }
 
